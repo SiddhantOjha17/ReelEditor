@@ -108,7 +108,7 @@ try {
   ok("clean-work dry run lists files and deletes nothing", r.status === 0 && existsSync(join(root, "work/out/aroll.mp4")), r.stderr);
   const fresh = mkdtempSync(join(tmpdir(), "fitness-edit-init-"));
   r = script("init-project.mjs", [], fresh);
-  ok("init-project scaffolds folders and the rules file", r.status === 0 && existsSync(join(fresh, "raw")) && existsSync(join(fresh, "editing-rules.md")) && existsSync(join(fresh, ".gitignore")), r.stderr);
+  ok("init-project scaffolds folders and the rules file", r.status === 0 && existsSync(join(fresh, "raw")) && existsSync(join(fresh, "editing-rules.md")) && existsSync(join(fresh, ".gitignore")) && existsSync(join(fresh, "docs", "styleguide.md")), r.stderr);
   writeFileSync(join(fresh, "editing-rules.md"), "mine");
   script("init-project.mjs", [], fresh);
   ok("init-project never overwrites an existing rules file", readFileSync(join(fresh, "editing-rules.md"), "utf8") === "mine");

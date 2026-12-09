@@ -23,7 +23,14 @@ b-roll/     cutaway clips
 music/      optional track
 ```
 
-Then ask: *"Set up this project for fitness-edit."* Claude runs the preflight check (`doctor.mjs`) and creates the folders (`init-project.mjs`). On a first run it also asks a few questions about your style (captions, pace, music, overlays) and writes `editing-rules.md`.
+Then ask: *"Set up this project for fitness-edit."* Claude runs the preflight check (`doctor.mjs`) and creates the folders (`init-project.mjs`). On a first run it also asks a few questions about your style (captions, pace, music, overlays) and fills in `editing-rules.md` and `docs/styleguide.md` from generic templates.
+
+### Change your rules or style any time
+
+`editing-rules.md` and `docs/styleguide.md` start as generic templates. To tailor them:
+
+- *"Ask me questions and update my editing rules."* Claude asks only what you want to change, shows the edits, and saves on your yes.
+- Put videos you like in `references/`, then say *"Build my style guide from the references."* Claude studies their pacing, captions, colours and overlays, writes them into `docs/styleguide.md`, and suggests matching rule changes.
 
 ## 3. Edit
 

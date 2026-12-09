@@ -1,6 +1,6 @@
-# First-run onboarding (only when `editing-rules.md` is missing)
+# First-run onboarding (when `editing-rules.md` is missing, or when the person asks to be interviewed again)
 
-Goal: turn a short conversation into this project's `editing-rules.md`, built from `assets/editing-rules.template.md`. Never overwrite an existing rules file: if one exists, read it and skip this page.
+Goal: turn a short conversation into this project's `editing-rules.md`, built from `assets/editing-rules.template.md`. Never overwrite an existing rules file silently: if one exists, read it, and use this page only if the person asks to change it (see "Re-running later").
 
 Run `node <SKILL_DIR>/scripts/init-project.mjs` first. It creates the folders and copies the template, without overwriting anything.
 
@@ -26,6 +26,7 @@ Run `node <SKILL_DIR>/scripts/init-project.mjs` first. It creates the folders an
 ## Then
 
 - Fill the template from the answers. Keep the headings and the **bold key:** names exactly, since later stages read them. Leave section 9 (series and brand) empty unless they asked for it.
-- If they have reference videos they like, offer to build `docs/styleguide.md` from them (`style-reference.md`). It is optional.
+- If they have reference videos they like (`references/`), build `docs/styleguide.md` from them (`style-reference.md`): it replaces the generic template's part B and updates its part A. Then suggest matching changes to the rules (pace, caption style, overlays) and apply only the ones they accept. Without references, the generic guide from `assets/styleguide.template.md` stays.
+- **Re-running later.** If the person asks to change their rules ("ask me questions and update my rules", "interview me again"), read the existing `editing-rules.md`, ask only the questions whose answers they want to change, edit those values in place, show what changed, and save on a clear yes. Do the same for `docs/styleguide.md` when they pick a new caption look or add references.
 - Show the finished rules in a short summary and ask for a clear yes. Then run `doctor.mjs` and start Stage 1.
 - When a later instruction in chat changes a rule ("always add a name tag"), say so and offer to write it into `editing-rules.md`.

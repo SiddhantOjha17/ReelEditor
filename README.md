@@ -65,6 +65,8 @@ work/         everything intermediate
 editing-rules.md   your rules (written for you on first run)
 ```
 
+**Your rules and style guide.** `editing-rules.md` and `docs/styleguide.md` start from generic templates. To make them yours, ask Claude: *"Ask me questions and update my editing rules."* It asks only what you want to change, edits those values, shows you what changed, and saves once you say yes. If you add reference videos to `references/`, ask it to *"build my style guide from the references"* and it fills the style guide from what it sees in them, then suggests matching changes to your rules.
+
 Phone and messaging-app footage is fine, but the skill will tell you when a source is low resolution (a 576 px wide clip is soft at 1080x1920) or re-compressed, and offers the original files, an upscale, or a smaller export.
 
 ## Layout
@@ -76,7 +78,7 @@ skills/fitness-edit/
   SKILL.md             entry point: rules, precedence, the three stops
   references/          stage 1 to 3, B-roll indexing, music, onboarding, pitfalls
   scripts/             Node scripts, and scripts/test/smoke.mjs
-  assets/              editing-rules.template.md
+  assets/              editing-rules.template.md, styleguide.template.md
   evals/evals.json     prompts for checking the skill
 ```
 

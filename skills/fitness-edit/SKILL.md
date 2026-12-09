@@ -29,18 +29,18 @@ b-roll/       cutaway footage + manifest.json (index)
 music/        music beds (optional)
 sfx/          sound effects (optional, usually empty)
 references/   videos whose style to copy (optional)
-docs/         styleguide.md (optional), docs/frames/ (reference frames)
+docs/         styleguide.md (generic by default, built from references on request), docs/frames/
 work/         everything intermediate: transcripts, plans, renders, state.json
 studio/       the HyperFrames project (index.html, compositions/, assets/)
 exports/      final deliverables only
 editing-rules.md   this project's house rules
 ```
 
-New or empty project: `node <SKILL_DIR>/scripts/init-project.mjs` creates the folders, `editing-rules.md` from `assets/editing-rules.template.md`, and a `.gitignore`. It never overwrites anything. For a task that is not an edit (only indexing B-roll, only re-mixing audio) pass `--no-rules`: do not create a rules file the person has not been interviewed for.
+New or empty project: `node <SKILL_DIR>/scripts/init-project.mjs` creates the folders, `editing-rules.md` from `assets/editing-rules.template.md`, `docs/styleguide.md` from `assets/styleguide.template.md`, and a `.gitignore`. It never overwrites anything. For a task that is not an edit (only indexing B-roll, only re-mixing audio) pass `--no-rules`: do not create a rules file the person has not been interviewed for.
 
 ## 3. Rules and precedence (source of truth)
 
-Read `editing-rules.md` first, and `docs/styleguide.md` if present. Precedence, highest first:
+Read `editing-rules.md` first, and `docs/styleguide.md` if present. **The person can ask at any time to be interviewed again** ("ask me questions and update my rules"): run `references/onboarding.md` against the existing file, change only the values they answer, and show the diff before saving. Precedence, highest first:
 
 1. A direct instruction from the person in chat.
 2. `editing-rules.md`.

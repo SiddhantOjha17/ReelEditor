@@ -3,7 +3,7 @@
 // NEVER overwrites a file or touches footage.
 //
 // Usage (from the project root): node <SKILL_DIR>/scripts/init-project.mjs [--no-rules]
-// Creates: raw/ b-roll/ music/ sfx/ references/ exports/ work/ docs/ (if missing), editing-rules.md from the template
+// Creates: raw/ b-roll/ music/ sfx/ references/ exports/ work/ docs/ (if missing), editing-rules.md and docs/styleguide.md from the templates
 // (if missing; skip with --no-rules), and a .gitignore that keeps media and intermediates out of git (if missing).
 // Cross-platform: Node only.
 import { existsSync, mkdirSync, copyFileSync, writeFileSync } from "node:fs";
@@ -20,6 +20,10 @@ for (const d of ["raw", "b-roll", "music", "sfx", "references", "exports", "work
 if (!args.has("no-rules") && !existsSync("editing-rules.md")) {
   copyFileSync(join(here, "..", "assets", "editing-rules.template.md"), "editing-rules.md");
   made.push("editing-rules.md (from the template)");
+}
+if (!args.has("no-rules") && !existsSync(join("docs", "styleguide.md"))) {
+  copyFileSync(join(here, "..", "assets", "styleguide.template.md"), join("docs", "styleguide.md"));
+  made.push("docs/styleguide.md (from the template)");
 }
 if (!existsSync(".gitignore")) {
   writeFileSync(".gitignore", [

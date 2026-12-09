@@ -11,7 +11,7 @@ A direct instruction in chat > `editing-rules.md` > the chosen caption style > `
 1. Make the frame folders (`node -e "require('fs').mkdirSync('docs/frames/a',{recursive:true})"`).
 2. For each video: `ffmpeg -i "references/NAME.mp4" -vf fps=2,scale=360:-2 -q:v 3 "docs/frames/a/f_%03d.jpg"` (frame `f_N` is at `t = (N-1) x 0.5 s`). Make contact sheets with `tile` if there are many frames, and look at them plus a few full-size frames.
 3. Detect cuts as a cross-check: `ffmpeg -i "references/NAME.mp4" -vf "select='gt(scene,0.3)',showinfo" -f null -` and read the `pts_time` values.
-4. Write `docs/styleguide.md` with, per video: format, length, shape (hook, body, wrap-up); pacing (segment lengths, how often something changes); typography (role, look, weight, case); caption placement (as a percentage of frame height); colour and contrast; overlay style; transitions; audio notes (observed from streams only).
+4. Write into `docs/styleguide.md` (it starts as the generic template from `assets/styleguide.template.md`: replace its part B with the observations, and update part A to the look this project adopts) with, per video: format, length, shape (hook, body, wrap-up); pacing (segment lengths, how often something changes); typography (role, look, weight, case); caption placement (as a percentage of frame height); colour and contrast; overlay style; transitions; audio notes (observed from streams only).
 5. **State what the method cannot see**: entrance and exit animations (sampling at 0.5 s misses fades, pops and slides), exact fonts (identified by eye), and timings accurate only to about 0.5 s.
 6. End with a short "what we chose" section that points to the rules and the caption style, and says where this project deliberately differs from the references.
 
