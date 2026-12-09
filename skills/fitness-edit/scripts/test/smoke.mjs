@@ -126,6 +126,19 @@ try {
   ok("extract-frames writes one preview for a photo", r.status === 0 && json(r).some((c) => c.kind === "image" && c.frames.length === 1 && existsSync(join(root, c.frames[0].image))), r.stderr);
   script("extract-frames.mjs", ["--clean", "--out", "work/photoframes"]);
 
+  // a photo dropped into raw/: not a take, but still usable as B-roll
+  r = ff(["-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=1", "-frames:v", "1", join(root, "raw", "photo in raw.jpg")]);
+  mkdirSync(join(root, "work", "rawmix"), { recursive: true });
+  ff(["-i", join(root, "raw", "take one (1).mp4"), "-t", "3", "-c", "copy", join(root, "work", "rawmix", "take.mp4")]);
+  ff(["-i", join(root, "raw", "photo in raw.jpg"), join(root, "work", "rawmix", "photo.jpg")]);
+  r = script("analyze-takes.mjs", ["work/rawmix", "--out", "work/takes_with_photo.json"]);
+  ok("analyze-takes skips a photo in raw/ with a note", r.status === 0 && /1 photo/.test(r.stderr) && existsSync(join(root, "work/takes_with_photo.json")) && !readFileSync(join(root, "work/takes_with_photo.json"), "utf8").includes("photo.jpg"), r.stderr);
+  r = script("analyze-broll.mjs", ["b-roll", "--photos-from", "raw"]);
+  ok("analyze-broll --photos-from raw includes the photo, and no raw videos", r.status === 0 && json(r).clips.some((c) => /raw\/photo in raw\.jpg$/.test(c.file) && c.kind === "image") && !json(r).clips.some((c) => /raw\/take/.test(c.file)), r.stderr);
+  r = script("extract-frames.mjs", ["b-roll", "--photos-from", "raw", "--out", "work/rawphotoframes"]);
+  ok("extract-frames --photos-from raw previews the photo", r.status === 0 && json(r).some((c) => /photo in raw/.test(c.name) && c.kind === "image"), r.stderr);
+  script("extract-frames.mjs", ["--clean", "--out", "work/rawphotoframes"]);
+
   // extract-frames and its delete guard
   r = script("extract-frames.mjs", ["b-roll", "--out", "work/frames"]);
   ok("extract-frames writes frames", r.status === 0 && existsSync(join(root, "work/frames/index.json")) || !hasRot, r.stderr);

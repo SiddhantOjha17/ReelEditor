@@ -24,7 +24,7 @@ A repeatable pipeline for fitness videos: a person talking to camera (A-roll), c
 ## 2. Project layout
 
 ```
-raw/          A-roll takes (never modify, delete, or write into)
+raw/          A-roll takes (never modify, delete, or write into). Photos dropped here are used as B-roll stills.
 b-roll/       cutaway videos and photos + manifest.json (index)
 music/        music beds (optional)
 sfx/          sound effects (a starter set is copied in; add your own)

@@ -2,7 +2,8 @@
 // B-roll quality scan: for every clip (and photo: sharpness only), find the steadiest and sharpest stretches so Stage 2 can pick a good
 // in-point instead of just "skip the first second". Adds numbers to the visual description you write by eye.
 //
-// Usage: node <SKILL_DIR>/scripts/analyze-broll.mjs b-roll [--len 2.5] [--out work/stage2/broll_quality.json]
+// Usage: node <SKILL_DIR>/scripts/analyze-broll.mjs b-roll [--len 2.5] [--out work/stage2/broll_quality.json] [--photos-from raw]
+//   --photos-from DIR  also scan the photos (only) in DIR, for example photos dropped into raw/
 //   --len S   length of the stretch to look for (default 2.5 s, the middle of the usual 1.5 to 3.5 s cutaway)
 // Per clip: width/height (displayed), duration, `sharpness` (Laplacian variance at a fixed 240 px width, so clips are
 // comparable), `shake` (camera jerk: how much the frame-to-frame motion changes, in pixels at 240 px width; a steady
@@ -11,7 +12,7 @@
 // Measures image quality only: it does not know what the clip SHOWS. Look at the frames for that.
 // Cross-platform: Node + ffmpeg only.
 import { writeFileSync } from "node:fs";
-import { parseArgs, die, ffmpeg, probeFile, walkMedia, round, fwd, ensureParent, VISUAL_EXT } from "./lib/common.mjs";
+import { parseArgs, die, ffmpeg, probeFile, walkMedia, round, fwd, ensureParent, VISUAL_EXT, IMAGE_EXT } from "./lib/common.mjs";
 
 const args = parseArgs(process.argv.slice(2));
 const src = args.pos[0];
@@ -46,7 +47,10 @@ function shift(a, b, h, R = 6) {
 }
 
 const clips = [];
-for (const file of walkMedia(src, VISUAL_EXT)) {
+// --photos-from raw: also take the PHOTOS (never the videos, those are A-roll takes) from another folder
+const photoDir = args.opt("photos-from", null);
+const extra = photoDir ? walkMedia(photoDir, IMAGE_EXT).filter((f) => IMAGE_EXT.has(f.slice(f.lastIndexOf(".")).toLowerCase())) : [];
+for (const file of [...walkMedia(src, VISUAL_EXT), ...extra]) {
   const p = probeFile(file);
   const h = Math.max(8, Math.round((W * p.height) / p.width / 2) * 2);
   if (p.kind === "image") {

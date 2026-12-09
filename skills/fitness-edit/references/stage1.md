@@ -3,6 +3,7 @@
 Run everything from the project root, one command per call, with relative paths. Values in `[brackets]` come from `editing-rules.md` (defaults in the template).
 
 1. **Read** `editing-rules.md`, `docs/styleguide.md` if present, `b-roll/manifest.json` if present. Run `node <SKILL_DIR>/scripts/doctor.mjs` once per session.
+   **Photos in `raw/`** are allowed. A photo is not a take: it has no speech, so it is never cut or transcribed. `probe-media.mjs` lists it as `kind: image` and `analyze-takes.mjs` skips it with a note. Tell the person which photos you found and that they will be used as B-roll stills in Stage 2 (see `broll-indexing.md`, `--photos-from raw`). If `raw/` holds only photos and no video, there is nothing to clean: say so and go to Stage 2 only if there is another video to speak over.
 2. **Probe the footage:** `node <SKILL_DIR>/scripts/probe-media.mjs raw`. Tell the person any `quality.warnings` in plain words (a low-resolution source will look soft at 1080x1920; a messaging-app export is re-compressed and the original is better if they have it; variable frame rate is converted automatically). Never block on these. Offer `--upscale` for the cut (lanczos plus a mild sharpen) and a lower export size if the source is small.
 3. **Transcribe** every raw take with word timestamps.
    - English: `npx hyperframes models install parakeet` once, then `npx hyperframes transcribe "raw/NAME.mp4" --engine parakeet --json`.

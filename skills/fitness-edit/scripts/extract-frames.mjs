@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // B-roll indexing helper: grab representative frames of every clip so you can LOOK at them.
-// Usage: node <SKILL_DIR>/scripts/extract-frames.mjs b-roll [--out work/broll-frames] [--at 25,65] [--width 540] [--sheet-over 6]
+// Usage: node <SKILL_DIR>/scripts/extract-frames.mjs b-roll [--out work/broll-frames] [--at 25,65] [--width 540] [--sheet-over 6] [--photos-from raw]
 //        node <SKILL_DIR>/scripts/extract-frames.mjs --clean [--out work/broll-frames]   (delete the temp frames)
 // Writes <out>/clipNN_<pct>.jpg and <out>/index.json. For clips longer than --sheet-over seconds (default 6) it also
 // writes <out>/clipNN_sheet.jpg: one frame per second in a grid, so a change of angle between the sampled frames is visible.
@@ -8,7 +8,7 @@
 // Cross-platform: Node + ffmpeg/ffprobe only.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, basename } from "node:path";
-import { parseArgs, die, ffmpeg, probeFile, walkMedia, fwd, isInside, round, VISUAL_EXT } from "./lib/common.mjs";
+import { parseArgs, die, ffmpeg, probeFile, walkMedia, fwd, isInside, round, VISUAL_EXT, IMAGE_EXT } from "./lib/common.mjs";
 
 const args = parseArgs(process.argv.slice(2), ["clean"]);
 const out = args.opt("out", "work/broll-frames");
@@ -26,7 +26,10 @@ const pcts = String(args.opt("at", "25,65")).split(",").map(Number);
 const width = args.opt("width", "540");
 const sheetOver = args.num("sheet-over", 6);
 
-const clips = walkMedia(src, VISUAL_EXT);
+// --photos-from raw: also preview the PHOTOS (only) in another folder, such as photos dropped into raw/
+const photoDir = args.opt("photos-from", null);
+const extra = photoDir ? walkMedia(photoDir, IMAGE_EXT).filter((f) => IMAGE_EXT.has(f.slice(f.lastIndexOf(".")).toLowerCase())) : [];
+const clips = [...walkMedia(src, VISUAL_EXT), ...extra];
 mkdirSync(out, { recursive: true });
 const index = [];
 clips.forEach((file, i) => {

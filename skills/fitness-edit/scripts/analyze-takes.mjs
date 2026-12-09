@@ -18,7 +18,7 @@
 // (or inside) takes. Cross-platform: Node + ffmpeg only.
 import { existsSync, writeFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
-import { parseArgs, die, walkMedia, decodeMono, readJson, round, fwd, ensureParent } from "./lib/common.mjs";
+import { parseArgs, die, walkMedia, decodeMono, readJson, round, fwd, ensureParent, IMAGE_EXT } from "./lib/common.mjs";
 
 const args = parseArgs(process.argv.slice(2));
 if (args.pos.length === 0) die("Usage: node analyze-takes.mjs <raw folder|file> [...] [--words dir] [--out file] [--min-pause 0.2] [--pad 0.06]");
@@ -114,6 +114,10 @@ if (args.opt("levels", null)) {
   process.exit(0);
 }
 const takes = [];
+for (const src of args.pos) {
+  const photos = walkMedia(src, IMAGE_EXT).filter((f) => IMAGE_EXT.has(f.slice(f.lastIndexOf(".")).toLowerCase()));
+  if (photos.length) console.error(`note: ${photos.length} photo(s) in ${fwd(src)} are not takes and were skipped here (they are used as B-roll stills): ${photos.map(fwd).join(", ")}`);
+}
 for (const src of args.pos) for (const file of walkMedia(src)) {
   const x = decodeMono(file, SR);
   const dur = x.length / SR;
