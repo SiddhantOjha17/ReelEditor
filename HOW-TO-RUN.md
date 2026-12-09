@@ -1,0 +1,54 @@
+# How to run ReelEditor
+
+A short walkthrough from install to a finished reel.
+
+## 1. One-time setup
+
+1. Install **Node.js 22+** and **FFmpeg**.
+   - Mac: `brew install ffmpeg`
+   - Windows: `winget install Gyan.FFmpeg`, then open a new terminal
+2. Install the render engine skill: `npx skills add heygen-com/hyperframes`
+3. Install this skill, by one of:
+   - `claude plugin marketplace add SiddhantOjha17/ReelEditor` then `claude plugin install reel-editor@reel-editor`
+   - `npx skills add SiddhantOjha17/ReelEditor`
+   - copy `skills/fitness-edit/` into your project as `.claude/skills/fitness-edit/`
+
+## 2. Set up a project
+
+Make an empty folder, open Claude Code in it, and put your files in place:
+
+```
+raw/        your talking-head takes
+b-roll/     cutaway clips
+music/      optional track
+```
+
+Then ask: *"Set up this project for fitness-edit."* Claude runs the preflight check (`doctor.mjs`) and creates the folders (`init-project.mjs`). On a first run it also asks a few questions about your style (captions, pace, music, overlays) and writes `editing-rules.md`.
+
+## 3. Edit
+
+Ask: *"Edit the footage in raw/ into a reel using my b-roll."*
+
+Claude works in three stages and stops after each one. Reply with a clear **yes** to continue. A question or a comment is not approval, so it will wait.
+
+| Stage | You review |
+|---|---|
+| 1. Clean A-roll | The cut plan and a draft preview, then the cleaned cut |
+| 2. B-roll and pacing | The table of where each cutaway goes |
+| 3. Captions, overlays, audio | The final export and the delivery note |
+
+The result lands in `exports/` as `<name>_v1.mp4`. New versions get a new number. Nothing in `raw/` is ever changed.
+
+## 4. Useful follow-ups
+
+- *"Give me this without music."* Only the audio is remixed, with no re-render.
+- *"Make the captions bigger on key words."* Claude re-renders as the next version.
+- *"Index my b-roll folder."* Writes `b-roll/manifest.json` without creating rules.
+- *"Check the last export."* Runs `qc.mjs` for loudness and rhythm checks.
+- Close the session any time. Progress is saved in `work/state.json` and picked up next time.
+
+## 5. If something fails
+
+- Run `node <skill folder>/scripts/doctor.mjs`. It lists what is missing and how to install it.
+- Check the skill's own tests: `node skills/fitness-edit/scripts/test/smoke.mjs`
+- Known traps are in `skills/fitness-edit/references/pitfalls.md`.

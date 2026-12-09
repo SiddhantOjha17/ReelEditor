@@ -16,6 +16,8 @@ It is style-agnostic. Everything that differs between creators (caption look, pa
 
 Rules it always keeps: it never writes into `raw/`, never overwrites an export, never puts a number on screen that you did not say, and labels anything that is not real footage.
 
+New here? See [HOW-TO-RUN.md](HOW-TO-RUN.md) for a short walkthrough.
+
 ## Install
 
 Requirements: [Node.js](https://nodejs.org) 22 or newer and FFmpeg (Mac `brew install ffmpeg`, Windows `winget install Gyan.FFmpeg`). The scripts are plain Node with no packages to install.
