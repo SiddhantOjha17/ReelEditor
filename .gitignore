@@ -2,15 +2,18 @@
 Thumbs.db
 node_modules/
 # a test or real project created inside a clone of this repo
-raw/
-b-roll/
-music/
-sfx/
-exports/
-work/
-studio/
+/raw/
+/b-roll/
+/music/
+/sfx/
+/exports/
+/work/
+/studio/
 *.mp4
 *.mov
 *.wav
 *.mp3
 .claude/settings.local.json
+# the starter sound effects ship with the skill
+!skills/fitness-edit/assets/sfx/
+!skills/fitness-edit/assets/sfx/*.wav

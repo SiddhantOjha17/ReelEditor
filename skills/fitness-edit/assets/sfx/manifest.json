@@ -1,0 +1,292 @@
+{
+ "note": "Measured by index-sfx.mjs. `heard: true` means a person has listened to the file. Edit kind, tags and note freely: re-running keeps them.",
+ "sounds": [
+  {
+   "file": "accent_bell.wav",
+   "kind": "accent",
+   "kind_from": "name",
+   "duration_s": 1.74,
+   "peak_db": -3,
+   "peak_at_s": 0.001,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "accent_bong.wav",
+   "kind": "accent",
+   "kind_from": "name",
+   "duration_s": 0.13,
+   "peak_db": -3,
+   "peak_at_s": 0.001,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "confirm_1.wav",
+   "kind": "confirm",
+   "kind_from": "name",
+   "duration_s": 0.29,
+   "peak_db": -3,
+   "peak_at_s": 0.001,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "confirm_2.wav",
+   "kind": "confirm",
+   "kind_from": "name",
+   "duration_s": 0.32,
+   "peak_db": -3,
+   "peak_at_s": 0.001,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "drop.wav",
+   "kind": "hit",
+   "kind_from": "name",
+   "duration_s": 0.2,
+   "peak_db": -3,
+   "peak_at_s": 0,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "hit_light.wav",
+   "kind": "hit",
+   "kind_from": "name",
+   "duration_s": 0.11,
+   "peak_db": -3,
+   "peak_at_s": 0.002,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "hit_plate.wav",
+   "kind": "hit",
+   "kind_from": "name",
+   "duration_s": 0.65,
+   "peak_db": -3,
+   "peak_at_s": 0.001,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "hit_punch_heavy.wav",
+   "kind": "hit",
+   "kind_from": "name",
+   "duration_s": 0.54,
+   "peak_db": -3,
+   "peak_at_s": 0.02,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "hit_punch_medium.wav",
+   "kind": "hit",
+   "kind_from": "name",
+   "duration_s": 0.4,
+   "peak_db": -3,
+   "peak_at_s": 0.031,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "hit_soft_heavy.wav",
+   "kind": "hit",
+   "kind_from": "name",
+   "duration_s": 0.57,
+   "peak_db": -3,
+   "peak_at_s": 0.006,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "hit_soft_medium.wav",
+   "kind": "hit",
+   "kind_from": "name",
+   "duration_s": 0.18,
+   "peak_db": -3,
+   "peak_at_s": 0.005,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "hit_wood.wav",
+   "kind": "hit",
+   "kind_from": "name",
+   "duration_s": 0.26,
+   "peak_db": -3,
+   "peak_at_s": 0.001,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "riser.wav",
+   "kind": "riser",
+   "kind_from": "name",
+   "duration_s": 1.6,
+   "peak_db": -3,
+   "peak_at_s": 1.467,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "sub_hit.wav",
+   "kind": "hit",
+   "kind_from": "name",
+   "duration_s": 0.9,
+   "peak_db": -4.1,
+   "peak_at_s": 0.007,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "sweep_down.wav",
+   "kind": "whoosh",
+   "kind_from": "name",
+   "duration_s": 0.43,
+   "peak_db": -3,
+   "peak_at_s": 0.049,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "sweep_up.wav",
+   "kind": "whoosh",
+   "kind_from": "name",
+   "duration_s": 0.43,
+   "peak_db": -3,
+   "peak_at_s": 0.369,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "ui_click.wav",
+   "kind": "ui",
+   "kind_from": "name",
+   "duration_s": 0.02,
+   "peak_db": -3,
+   "peak_at_s": 0,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "ui_open.wav",
+   "kind": "ui",
+   "kind_from": "name",
+   "duration_s": 0.15,
+   "peak_db": -3,
+   "peak_at_s": 0.147,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "ui_pluck.wav",
+   "kind": "ui",
+   "kind_from": "name",
+   "duration_s": 0.11,
+   "peak_db": -3,
+   "peak_at_s": 0.002,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "ui_select.wav",
+   "kind": "ui",
+   "kind_from": "name",
+   "duration_s": 0.06,
+   "peak_db": -3,
+   "peak_at_s": 0.002,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "ui_tick_1.wav",
+   "kind": "ui",
+   "kind_from": "name",
+   "duration_s": 0.05,
+   "peak_db": -3,
+   "peak_at_s": 0.001,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "ui_tick_2.wav",
+   "kind": "ui",
+   "kind_from": "name",
+   "duration_s": 0.02,
+   "peak_db": -3,
+   "peak_at_s": 0.001,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "ui_toggle.wav",
+   "kind": "ui",
+   "kind_from": "name",
+   "duration_s": 0.14,
+   "peak_db": -3,
+   "peak_at_s": 0.001,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "whoosh_down.wav",
+   "kind": "whoosh",
+   "kind_from": "name",
+   "duration_s": 0.7,
+   "peak_db": -3,
+   "peak_at_s": 0.246,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "whoosh_long.wav",
+   "kind": "whoosh",
+   "kind_from": "name",
+   "duration_s": 1.1,
+   "peak_db": -3,
+   "peak_at_s": 0.613,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "whoosh_short.wav",
+   "kind": "whoosh",
+   "kind_from": "name",
+   "duration_s": 0.55,
+   "peak_db": -3,
+   "peak_at_s": 0.328,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  }
+ ],
+ "needs_tag": []
+}
