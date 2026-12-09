@@ -52,7 +52,6 @@ The result lands in `exports/` as `<name>_v1.mp4`. New versions get a new number
 - *"Make the captions bigger on key words."* Claude re-renders as the next version.
 - *"Let me hear the sound effects."* Claude builds one audition file (`work/sfx_audition.wav`, with a list of start times). Listen, then say which to avoid.
 - *"No sound effects."* Or *"suggest some effects"*. At the B-roll stop Claude proposes a few; you approve each.
-- *"Make a cover image."* Claude shortlists frames, you choose one, and it builds the cover. Ask for specific touches: *"add a red arrow at the number"*, *"put 'Day 1' in the corner"*, *"hook text: 'Sub 1:40?'"*.
 - *"Index my b-roll folder."* Writes `b-roll/manifest.json` without creating rules.
 - *"Check the last export."* Runs `qc.mjs` for loudness and rhythm checks.
 - Close the session any time. Progress is saved in `work/state.json` and picked up next time.

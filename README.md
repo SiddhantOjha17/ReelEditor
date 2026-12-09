@@ -71,8 +71,6 @@ editing-rules.md   your rules (written for you on first run)
 
 **Sound effects.** A starter set of 42 short effects (ticks, pops, dings, hits, whooshes, risers, a camera shutter, weight clanks, a heartbeat, countdown beeps) is copied into `sfx/` when you set up a project, and you can add your own files. At the B-roll stop the agent may propose a few effects on moments you can see, such as a stat card appearing or a title landing, and adds only the ones you approve. It aims for few, not many. It cannot hear audio, so run the audition once (`index-sfx.mjs --audition`) and tell it which sounds to avoid. Switch it off with `Sound effects: none` in `editing-rules.md`. The starter files are CC0 (Kenney) or MIT; see `skills/fitness-edit/assets/sfx/SOURCES.md`.
 
-**Cover images.** After a video is delivered, the agent can offer a cover (thumbnail). It shortlists sharp frames from your clean A-roll, you pick one, and it adds only editing elements on top: a zoom and colour grade, a dark gradient, 2 to 4 words in your caption style, and simple shapes such as an arrow, circle, badge or bar (ask for the ones you want). No AI imagery, no cut-outs. The words must come from the video, its title, or you, and a number only if it was said. You get a 1080x1920 JPG for Instagram, checked against the profile grid's crop, and a preview sheet showing the grid crops and the tiny size. A 16:9 version for YouTube is made only if you ask. Switch it off with `Thumbnail: never`.
-
 Phone and messaging-app footage is fine, but the skill will tell you when a source is low resolution (a 576 px wide clip is soft at 1080x1920) or re-compressed, and offers the original files, an upscale, or a smaller export.
 
 ## Updating
@@ -111,7 +109,7 @@ It generates its own clips with FFmpeg (including a file name with spaces and pa
 
 ## Status
 
-- Version 0.4.0. The smoke tests pass in CI on Windows, macOS and Linux. They check the scripts, not whether Claude follows the skill on each system.
+- Version 0.3.1. The smoke tests pass in CI on Windows, macOS and Linux. They check the scripts, not whether Claude follows the skill on each system.
 - Tested with English speech. Other languages are supported through the transcription settings, but untested.
 - Mixing needs an FFmpeg recent enough for `amix normalize=0`; `doctor.mjs` tests for it directly.
 - Licensed under the MIT License (see `LICENSE`).

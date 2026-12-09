@@ -74,9 +74,6 @@ Read `editing-rules.md` first, and `docs/styleguide.md` if present. **The person
 | `clean-work.mjs` | List or delete heavy intermediates inside `work/` |
 | `index-sfx.mjs [sfx]` | Measure the sound effects, write `sfx/manifest.json`, build an audition file (`--audition`) so the person can listen |
 | `synth-sfx.mjs` | Regenerates the original whoosh, riser and sub-hit starter files (rarely needed) |
-| `pick-frames.mjs <video>` | Thumbnail step 1: shortlist sharp, steady frames from the clean A-roll and a contact sheet to choose from |
-| `build-thumbnail.mjs <spec.json>` | Thumbnail step 2: the cover as a HyperFrames composition (frame, grade, gradient, text, arrow/circle/badge/bar), in the video's caption look |
-| `qc-thumb.mjs <cover.png> --plain <plain.png>` | Thumbnail step 3: measures safe area and contrast, writes the upload JPG and a grid-crop preview sheet |
 | `finish-audio.mjs` | Older voice-only loudness pass (use `mix-audio.mjs`) |
 
 ## 5. The pipeline and its approval stops
@@ -89,10 +86,10 @@ Three approvals gate the work in `gated` mode (the rules' `Mode:`). After each s
 | **2. B-roll and pacing** `references/stage2.md` | Index B-roll (`references/broll-indexing.md`), match cutaways, check rhythm, build `studio/index.html` | **Stop 3** (cutaway table, coverage, weak spots) |
 | **3. Captions, overlays, audio, render** `references/stage3.md` | Caption style board, HUD cards, render the picture once, mix audio (`references/music.md`), `qc.mjs`, deliver | Delivery note |
 
-Music is optional (rules' `Policy:`): `references/music.md`. Sound effects are optional and proposed, never assumed (rules' `Sound effects:`): `references/sfx.md`. A cover image is offered after delivery (rules' `Thumbnail:`): `references/thumbnail.md`. Style references: `references/style-reference.md`. Known traps: `references/pitfalls.md`.
+Music is optional (rules' `Policy:`): `references/music.md`. Sound effects are optional and proposed, never assumed (rules' `Sound effects:`): `references/sfx.md`. Style references: `references/style-reference.md`. Known traps: `references/pitfalls.md`.
 
 **Resumable state.** After every stop write `work/state.json` with the file tools: `{ "slug": "...", "stage": 2, "approved": ["stop1", "stop2"], "files": { "segments": "work/stage1/segments.json", "aroll": "work/stage1/aroll_clean.mp4", "words": "work/stage1/aroll_clean.words.json" }, "version": 0 }`. At the start of a session, read it and continue from there instead of starting over. **Record only what actually happened:** `approved` lists the stops the person clearly approved in the conversation, never ones you assume. If the project has exports but no `state.json`, write one with `"approved": []` and `"approvals_unknown": true` instead of inventing the history.
 
 ## 6. Delivery note (end of Stage 3)
 
-Reply with: the export path, duration and format; what is in it (cuts, B-roll share and kinds, captions style, cards, music or none, and the no-music file if one was made); loudness and true peak from `qc.mjs`; the checks run and any warnings kept on purpose; the weakest parts; and the one or two things the person is most likely to change. Say the sound was measured, not heard. Keep earlier exports. Then, if the rules' `Thumbnail:` is `ask`, offer a cover image once (`references/thumbnail.md`).
+Reply with: the export path, duration and format; what is in it (cuts, B-roll share and kinds, captions style, cards, music or none, and the no-music file if one was made); loudness and true peak from `qc.mjs`; the checks run and any warnings kept on purpose; the weakest parts; and the one or two things the person is most likely to change. Say the sound was measured, not heard. Keep earlier exports.

@@ -62,12 +62,5 @@ A direct instruction in chat always wins over this file. Delete a line to fall b
 ## 8. Loudness
 - **Target:** -14 LUFS integrated (accepted -14.8 to -13.7), true peak at or below -1.4 dBFS
 
-## 9. Thumbnail (cover image)
-- **Thumbnail:** ask
-  (`ask` = offer one after the video is delivered | `always` | `never`. See `references/thumbnail.md`.)
-- **Look:** same as the captions (the caption style above)
-- **Hook words:** 2 to 4, from the video, its title, or words you give. Never a number you did not say.
-- **Formats:** 9:16 cover for Instagram (1080x1920). A 16:9 version (1280x720) only if you ask.
-
-## 10. Series and brand (optional)
+## 9. Series and brand (optional)
 Leave this section empty if you do not need it. Examples: a name tag in the first seconds, an episode counter, an intro or outro card, brand fonts and accent colour.

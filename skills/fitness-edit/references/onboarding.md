@@ -21,8 +21,7 @@ Run `node <SKILL_DIR>/scripts/init-project.mjs` first. It creates the folders an
 6. **Music.** None, use a track from `music/`, or decide per video. Mention once that popular songs may be muted or flagged by the platform, and that adding platform-native audio in the app is a common alternative. Set `Policy:`.
 7. **Spoken language, and the caption script.** The language decides the transcription engine (see `stage1.md`); some engines are English-only. If the language is not written in Latin letters (Hindi, Arabic, Thai...), ask whether captions should be in the native script, in Roman letters (for example Hinglish), or both. A native script needs a font that has the glyphs: the built-in presets use Poppins, Oswald and Lato, which do not cover Devanagari or Arabic, so set `font_family` in a custom style file (for example a Noto Sans for that script) and check a snapshot before the full render.
 8. **Approval mode.** `gated` (three stops, the default for a first video) or `express` (one review at the end).
-9. **Cover image.** "After each video, should I offer to make a cover image for it?" Set `Thumbnail:` (`ask` is the default, `always`, `never`). Instagram is the usual target; see `thumbnail.md`.
-10. **Anything that must always or never happen** ("never cut my laugh", "always show the gym logo"). Add these as plain lines under the relevant section.
+9. **Anything that must always or never happen** ("never cut my laugh", "always show the gym logo"). Add these as plain lines under the relevant section.
 
 ## Then
 
