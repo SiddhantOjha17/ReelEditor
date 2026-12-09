@@ -30,12 +30,14 @@ npx skills add heygen-com/hyperframes
 
 Then install this skill, using whichever way you prefer.
 
-**As a Claude Code plugin**
+**Clone and load it as a plugin** (try it without installing anything)
 
 ```bash
-claude plugin marketplace add SiddhantOjha17/ReelEditor
-claude plugin install reel-editor@reel-editor
+git clone https://github.com/SiddhantOjha17/ReelEditor.git
+claude --plugin-dir ./ReelEditor
 ```
+
+Run that from your project folder, or point `--plugin-dir` at wherever you cloned it.
 
 **With the skills installer**
 
@@ -68,7 +70,7 @@ Phone and messaging-app footage is fine, but the skill will tell you when a sour
 ## Layout
 
 ```
-.claude-plugin/        plugin.json and marketplace.json
+.claude-plugin/        plugin.json
 .github/workflows/     smoke tests on Windows, macOS and Linux
 skills/fitness-edit/
   SKILL.md             entry point: rules, precedence, the three stops

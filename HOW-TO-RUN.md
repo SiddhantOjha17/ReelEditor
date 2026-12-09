@@ -9,7 +9,7 @@ A short walkthrough from install to a finished reel.
    - Windows: `winget install Gyan.FFmpeg`, then open a new terminal
 2. Install the render engine skill: `npx skills add heygen-com/hyperframes`
 3. Install this skill, by one of:
-   - `claude plugin marketplace add SiddhantOjha17/ReelEditor` then `claude plugin install reel-editor@reel-editor`
+   - `git clone https://github.com/SiddhantOjha17/ReelEditor.git`, then start Claude Code with `claude --plugin-dir ./ReelEditor`
    - `npx skills add SiddhantOjha17/ReelEditor`
    - copy `skills/fitness-edit/` into your project as `.claude/skills/fitness-edit/`
 
