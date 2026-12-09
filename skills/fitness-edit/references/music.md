@@ -28,7 +28,7 @@ A steady beat does not mean the track suits the video: one real run dropped its 
 - Fades: 0.3 s in, 1.5 s out. End on a beat or bar line when the grid is reliable.
 - The music is not compressed. Mix, then normalise the whole file once.
 - `--music-start` is the in-point in the music file; add `--loop` if the track is shorter than the film.
-- Sound effects: none unless the rules or the person ask. If used: one lane, every effect tied to something visible, peak one frame after the picture, 3 to 6 dB over the bed.
+- Sound effects: see `sfx.md`. Proposed at stop 3, added with `mix-audio.mjs --sfx`, one lane, each effect tied to something visible, peak one frame after the picture, under the voice.
 
 ## 3. Loudness
 

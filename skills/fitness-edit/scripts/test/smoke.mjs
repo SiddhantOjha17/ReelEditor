@@ -83,6 +83,22 @@ try {
   ok("mix-audio writes both mixes", mx && mx.results.length === 2 && existsSync(join(root, "exports/mix.mp4")) && existsSync(join(root, "exports/mix_no-music.mp4")), r.stderr);
   ok("mix-audio lands near -14 LUFS with true peak at or below -1 dBFS", mx && mx.results.every((x) => Math.abs(x.output_lufs + 14) < 1.2 && x.true_peak_dbfs <= -1), JSON.stringify(mx && mx.results));
 
+  // sfx: index a tiny library, then mix an effect into a pause of the voice and check it is really there, one frame after its cue
+  mkdirSync(join(root, "sfx"), { recursive: true });
+  r = ff(["-f", "lavfi", "-i", "aevalsrc='sin(2*PI*880*t)*0.8*exp(-t*30)':s=48000:d=0.4", join(root, "sfx", "hit_test.wav")]);
+  r = script("index-sfx.mjs", ["sfx", "--audition", "work/aud.wav"]);
+  const sm = existsSync(join(root, "sfx/manifest.json")) ? JSON.parse(readFileSync(join(root, "sfx/manifest.json"), "utf8")) : { sounds: [] };
+  ok("index-sfx measures a file and guesses its kind", r.status === 0 && sm.sounds.length === 1 && sm.sounds[0].kind === "hit" && sm.sounds[0].duration_s > 0.35, r.stderr);
+  ok("index-sfx builds an audition file and its list", existsSync(join(root, "work/aud.wav")) && existsSync(join(root, "work/aud.txt")));
+  writeFileSync(join(root, "work/sfx_plan.json"), JSON.stringify([{ file: "sfx/hit_test.wav", at: 1.0, gain_db: -6, why: "smoke test" }]));
+  const rs = script("mix-audio.mjs", ["raw/take one (1).mp4", "exports/with_sfx.mp4", "--voice", "raw/take one (1).mp4", "--sfx", "work/sfx_plan.json", "--work", "work/mix2"]);
+  r = script("mix-audio.mjs", ["raw/take one (1).mp4", "exports/base.mp4", "--voice", "raw/take one (1).mp4", "--work", "work/mix4"]);
+  const win = (file) => { const x = spawnSync("ffmpeg", ["-v", "error", "-nostdin", "-ss", "0.95", "-t", "0.5", "-i", join(root, file), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], { maxBuffer: 1 << 26 }); const f = new Float32Array(x.stdout.buffer.slice(x.stdout.byteOffset, x.stdout.byteOffset + (x.stdout.length >> 2 << 2))); let m = 0; for (const v of f) m += v * v; return Math.sqrt(m / Math.max(1, f.length)); };
+  ok("mix-audio --sfx puts an effect into a pause of the voice", rs.status === 0 && existsSync(join(root, "exports/with_sfx.mp4")) && win("exports/with_sfx.mp4") > 4 * win("exports/base.mp4"), rs.stderr);
+  r = script("mix-audio.mjs", ["raw/take one (1).mp4", "exports/x.mp4", "--voice", "raw/take one (1).mp4", "--sfx", "work/sfx_plan.json", "--excerpt-start", "0", "--excerpt-duration", "2", "--work", "work/mix3"]);
+  ok("mix-audio --sfx refuses an excerpt", r.status !== 0 && /excerpt/.test(r.stderr));
+
+
   // qc
   r = script("qc.mjs", ["exports/mix.mp4", "--width", "360", "--height", "640", "--fps", "30", "--timeline", "work/out/aroll.timeline.json", "--json"]);
   const q = r.stdout ? json(r) : null;
@@ -127,6 +143,7 @@ try {
   ok("init-project scaffolds folders and the rules file", r.status === 0 && existsSync(join(fresh, "raw")) && existsSync(join(fresh, "editing-rules.md")) && existsSync(join(fresh, ".gitignore")) && existsSync(join(fresh, "docs", "styleguide.md")), r.stderr);
   writeFileSync(join(fresh, "editing-rules.md"), "mine");
   script("init-project.mjs", [], fresh);
+  ok("init-project copies the starter sound effects and their index", existsSync(join(fresh, "sfx", "manifest.json")) && existsSync(join(fresh, "sfx", "SOURCES.md")) && existsSync(join(fresh, "sfx", "hit_punch_medium.wav")));
   ok("init-project never overwrites an existing rules file", readFileSync(join(fresh, "editing-rules.md"), "utf8") === "mine");
   rmSync(fresh, { recursive: true, force: true });
 } catch (e) {

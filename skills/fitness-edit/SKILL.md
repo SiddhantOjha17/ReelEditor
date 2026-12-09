@@ -27,7 +27,7 @@ A repeatable pipeline for fitness videos: a person talking to camera (A-roll), c
 raw/          A-roll takes (never modify, delete, or write into)
 b-roll/       cutaway videos and photos + manifest.json (index)
 music/        music beds (optional)
-sfx/          sound effects (optional, usually empty)
+sfx/          sound effects (a starter set is copied in; add your own)
 references/   videos whose style to copy (optional)
 docs/         styleguide.md (generic by default, built from references on request), docs/frames/
 work/         everything intermediate: transcripts, plans, renders, state.json
@@ -36,7 +36,7 @@ exports/      final deliverables only
 editing-rules.md   this project's house rules
 ```
 
-New or empty project: `node <SKILL_DIR>/scripts/init-project.mjs` creates the folders, `editing-rules.md` from `assets/editing-rules.template.md`, `docs/styleguide.md` from `assets/styleguide.template.md`, and a `.gitignore`. It never overwrites anything. For a task that is not an edit (only indexing B-roll, only re-mixing audio) pass `--no-rules`: do not create a rules file the person has not been interviewed for.
+New or empty project: `node <SKILL_DIR>/scripts/init-project.mjs` creates the folders, a starter set of sound effects in `sfx/` (only if it is empty; `--no-sfx` skips it), `editing-rules.md` from `assets/editing-rules.template.md`, `docs/styleguide.md` from `assets/styleguide.template.md`, and a `.gitignore`. It never overwrites anything. For a task that is not an edit (only indexing B-roll, only re-mixing audio) pass `--no-rules`: do not create a rules file the person has not been interviewed for.
 
 ## 3. Rules and precedence (source of truth)
 
@@ -72,6 +72,8 @@ Read `editing-rules.md` first, and `docs/styleguide.md` if present. **The person
 | `mix-audio.mjs <picture> <out> --voice <file>` | Voice chain, real ducking, loudness; no-music variant; audio-only auditions |
 | `qc.mjs <export.mp4>` | Measured pass/fail table against the rules |
 | `clean-work.mjs` | List or delete heavy intermediates inside `work/` |
+| `index-sfx.mjs [sfx]` | Measure the sound effects, write `sfx/manifest.json`, build an audition file (`--audition`) so the person can listen |
+| `synth-sfx.mjs` | Regenerates the original whoosh, riser and sub-hit starter files (rarely needed) |
 | `finish-audio.mjs` | Older voice-only loudness pass (use `mix-audio.mjs`) |
 
 ## 5. The pipeline and its approval stops
@@ -84,7 +86,7 @@ Three approvals gate the work in `gated` mode (the rules' `Mode:`). After each s
 | **2. B-roll and pacing** `references/stage2.md` | Index B-roll (`references/broll-indexing.md`), match cutaways, check rhythm, build `studio/index.html` | **Stop 3** (cutaway table, coverage, weak spots) |
 | **3. Captions, overlays, audio, render** `references/stage3.md` | Caption style board, HUD cards, render the picture once, mix audio (`references/music.md`), `qc.mjs`, deliver | Delivery note |
 
-Music is optional (rules' `Policy:`): `references/music.md`. Style references: `references/style-reference.md`. Known traps: `references/pitfalls.md`.
+Music is optional (rules' `Policy:`): `references/music.md`. Sound effects are optional and proposed, never assumed (rules' `Sound effects:`): `references/sfx.md`. Style references: `references/style-reference.md`. Known traps: `references/pitfalls.md`.
 
 **Resumable state.** After every stop write `work/state.json` with the file tools: `{ "slug": "...", "stage": 2, "approved": ["stop1", "stop2"], "files": { "segments": "work/stage1/segments.json", "aroll": "work/stage1/aroll_clean.mp4", "words": "work/stage1/aroll_clean.words.json" }, "version": 0 }`. At the start of a session, read it and continue from there instead of starting over. **Record only what actually happened:** `approved` lists the stops the person clearly approved in the conversation, never ones you assume. If the project has exports but no `state.json`, write one with `"approved": []` and `"approvals_unknown": true` instead of inventing the history.
 

@@ -5,6 +5,7 @@
 //
 // Usage: node <SKILL_DIR>/scripts/mix-audio.mjs <picture.mp4> <out.mp4> --voice <voice file>
 //          [--music "music/track.mp3" --music-start 343.3 --music-db -22 --swell-db -17]
+//          [--sfx work/stage3/sfx_plan.json]   sound effects placed on the picture (see below)
 //          [--also-no-music exports/<slug>_v1_no-music.mp4]
 //          [--lufs -14] [--tp -1.5] [--denoise] [--loop] [--work work/stage3/mix]
 //          [--excerpt-start S --excerpt-duration D]   cut a short piece of the voice (an audition); output .m4a/.mp3/.wav is audio only, and
@@ -18,19 +19,28 @@
 //   --music-db      level of the music under speech, relative to the file's own level (default -22)
 //   --swell-db      level between speech (B-roll-only stretches, pauses); default -17. Set equal to --music-db for a flat bed.
 //   --also-no-music also writes a second file with the same voice and no music (same picture, near-instant)
+//   --sfx FILE      JSON list [{ "file": "sfx/hit_punch_medium.wav", "at": 12.4, "gain_db": -9, "why": "..." }]. `at` is the time of the
+//                   picture event in the film; the effect's loudest moment lands one frame after it (using peak_at_s from
+//                   sfx/manifest.json when the file is listed there). gain_db is relative to the file (pack files peak at -3 dBFS),
+//                   default -9. Effects join the voice (and music) before the single loudness pass. Not allowed with --excerpt-*.
+//                   Leave --sfx out for the version without effects: the picture is never re-rendered.
 //   --denoise       FFT denoise on the voice (afftdn): use for noisy rooms and wind, not by default
 // Music fades in over 0.3 s and out over 1.5 s. Ducking follows the measured speech activity of the voice
 // (10 ms level envelope, 60 ms attack, 400 ms release), so it is exact and repeatable.
 // Prints the measured loudness and true peak of each output. Cross-platform: Node + ffmpeg only.
 import { writeFileSync, rmSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { parseArgs, die, ffmpeg, ffmpegGraph, probeFile, decodeMono, ensureDir, ensureParent, round, fwd } from "./lib/common.mjs";
+import { parseArgs, die, ffmpeg, ffmpegGraph, probeFile, decodeMono, ensureDir, ensureParent, round, fwd, readJson } from "./lib/common.mjs";
+import { dirname, basename } from "node:path";
 
 const args = parseArgs(process.argv.slice(2), ["denoise", "loop", "audio-only"]);
 const [picture, outFile] = args.pos;
 const voice = args.opt("voice", null);
 if (!picture || !outFile || !voice) die("Usage: node mix-audio.mjs <picture.mp4> <out.mp4> --voice <voice file> [--music file --music-start S --music-db -22 --swell-db -17] [--also-no-music out.mp4] [--lufs -14] [--tp -1.5] [--denoise] [--loop]");
 for (const f of [picture, voice]) if (f !== "-" && !existsSync(f)) die(`Not found: ${f}`);
+const sfxFile = args.opt("sfx", null);
+if (sfxFile && !existsSync(sfxFile)) die(`Not found: ${sfxFile}`);
+if (sfxFile && args.opt("excerpt-duration", null) !== null) die("--sfx cannot be combined with --excerpt-*: effect times belong to the whole film");
 const music = args.opt("music", null);
 if (music && !existsSync(music)) die(`Not found: ${music}`);
 const LUFS = args.opt("lufs", "-14"), TP = args.opt("tp", "-1.5");
@@ -48,6 +58,22 @@ const filmDur = exDur !== null ? exDur : probeFile(picture).duration_s;
 const voiceInfo = probeFile(voice);
 if (exDur === null && Math.abs(voiceInfo.duration_s - filmDur) > 0.25) {
   console.error(`warning: voice is ${voiceInfo.duration_s.toFixed(2)} s but the film is ${filmDur.toFixed(2)} s. They must run in step from t=0; check that --voice is the A-roll the composition uses.`);
+}
+
+// ---- sound effects: each lands one frame after its picture event, so the sound never leads the picture ----
+const FRAME = 1 / 30;
+const sfx = [];
+if (sfxFile) {
+  const plan = readJson(sfxFile);
+  for (const e of Array.isArray(plan) ? plan : plan.effects || []) {
+    if (!existsSync(e.file)) die(`sfx file not found: ${e.file}`);
+    let peakAt = 0;
+    const mf = join(dirname(e.file), "manifest.json");
+    if (existsSync(mf)) { const m = (readJson(mf).sounds || []).find((x) => x.file === basename(e.file)); if (m) peakAt = m.peak_at_s || 0; }
+    const start = Number(e.at) + FRAME - peakAt;       // when the file must start in the film (can be slightly negative)
+    if (!(Number(e.at) >= 0) || Number(e.at) >= filmDur) die(`sfx "at" outside the film (0 to ${filmDur.toFixed(2)} s): ${JSON.stringify(e)}`);
+    sfx.push({ file: e.file, trim: start < 0 ? -start : 0, delay_ms: Math.max(0, Math.round(start * 1000)), gain_db: e.gain_db === undefined ? -9 : Number(e.gain_db) });
+  }
 }
 
 // ---- ducking curve from the voice's speech activity ----
@@ -89,8 +115,15 @@ function buildGraph(withMusic, norm) {
     parts.push(`[2:a]aresample=${SR},aformat=channel_layouts=stereo,atrim=0:${filmDur.toFixed(3)},asetpts=PTS-STARTPTS[gc]`);
     parts.push(`[m0][gc]amultiply[m1]`);
     parts.push(`[m1]afade=t=in:d=0.3,afade=t=out:st=${fadeOutStart}:d=1.5[m]`);
-    parts.push(`[v][m]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[mix]`);
-  } else parts.push(`[v]anull[mix]`);
+  }
+  const sfxBase = withMusic ? 3 : 1;
+  const labels = ["[v]"].concat(withMusic ? ["[m]"] : []);
+  sfx.forEach((e, i) => {
+    parts.push(`[${sfxBase + i}:a]aresample=${SR},aformat=channel_layouts=stereo,${e.trim ? `atrim=start=${e.trim.toFixed(3)},asetpts=PTS-STARTPTS,` : ""}volume=${e.gain_db}dB,adelay=${e.delay_ms}|${e.delay_ms}[s${i}]`);
+    labels.push(`[s${i}]`);
+  });
+  if (labels.length > 1) parts.push(`${labels.join("")}amix=inputs=${labels.length}:duration=first:dropout_transition=0:normalize=0[mix]`);
+  else parts.push(`[v]anull[mix]`);
   parts.push(`[mix]${norm},alimiter=limit=0.84:level=false[out]`);
   return parts.join(";\n");
 }
@@ -102,6 +135,7 @@ function inputs(withMusic, curvePath) {
     // the gain curve is mono 48 kHz float32; stereo-ised in the graph
     a.push("-f", "f32le", "-ar", String(SR), "-ac", "1", "-i", curvePath);
   }
+  for (const e of sfx) a.push("-i", e.file);
   return a;
 }
 
@@ -122,7 +156,7 @@ function render(target, withMusic, curvePath, tag) {
   writeFileSync(g, buildGraph(withMusic, nrm));
   ensureParent(target);
   const before = inputs(withMusic, curvePath).concat(audioOnly ? [] : ["-i", picture]);
-  const pictureIdx = withMusic ? 3 : 1;
+  const pictureIdx = (withMusic ? 3 : 1) + sfx.length;
   const codec = /\.wav$/i.test(target) ? ["-c:a", "pcm_s16le"] : /\.mp3$/i.test(target) ? ["-c:a", "libmp3lame", "-b:a", "256k"] : ["-c:a", "aac", "-b:a", "256k"];
   const r = ffmpegGraph(before, g, audioOnly
     ? ["-map", "[out]", ...codec, "-ar", String(SR), "-t", filmDur.toFixed(3), target]
@@ -132,7 +166,7 @@ function render(target, withMusic, curvePath, tag) {
   const sum = chk.slice(chk.lastIndexOf("Summary"));
   const grab = (re) => (sum.match(re) || [])[1];
   return {
-    out: fwd(target), music: withMusic ? fwd(music) : null,
+    out: fwd(target), music: withMusic ? fwd(music) : null, sfx: sfx.length,
     input_lufs: Number(s.input_i), output_lufs: Number(grab(/I:\s+(-?[\d.]+) LUFS/)), lra: Number(grab(/LRA:\s+(-?[\d.]+) LU/)),
     true_peak_dbfs: Number(grab(/Peak:\s+(-?[\d.]+) dBFS/)),
   };

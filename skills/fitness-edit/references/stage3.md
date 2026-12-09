@@ -26,7 +26,7 @@ Only where the speaker says a number that is in the rules' trigger list ([distan
 
 Follow `music.md`. In short:
 
-`node <SKILL_DIR>/scripts/mix-audio.mjs work/stage3/render_raw.mp4 exports/<slug>_v<N>.mp4 --voice work/stage1/aroll_clean.mp4 [--music "music/NAME.mp3" --music-start <s> --also-no-music exports/<slug>_v<N>_no-music.mp4]`
+`node <SKILL_DIR>/scripts/mix-audio.mjs work/stage3/render_raw.mp4 exports/<slug>_v<N>.mp4 --voice work/stage1/aroll_clean.mp4 [--sfx work/stage3/sfx_plan.json] [--music "music/NAME.mp3" --music-start <s> --also-no-music exports/<slug>_v<N>_no-music.mp4]`
 
 With music, writing the no-music variant too is nearly free: say so and offer both. Without music, omit `--music`.
 

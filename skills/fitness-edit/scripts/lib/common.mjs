@@ -1,7 +1,7 @@
 // Shared helpers for the fitness-edit scripts. Node built-ins only; no shell syntax, so the same code
 // runs on Windows (PowerShell, cmd) and macOS/Linux.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, statSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, relative, resolve, isAbsolute, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -125,6 +125,17 @@ export function walkMedia(path, exts = VIDEO_EXT) {
     else if (exts.has(extname(name).toLowerCase())) out.push(p);
   }
   return out;
+}
+
+/** Write mono float samples (-1..1) as a 16-bit PCM WAV file. Node only. */
+export function writeWav(file, samples, sr = 48000) {
+  const n = samples.length, buf = Buffer.alloc(44 + n * 2);
+  buf.write("RIFF", 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write("WAVE", 8); buf.write("fmt ", 12);
+  buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22); buf.writeUInt32LE(sr, 24);
+  buf.writeUInt32LE(sr * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write("data", 36); buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, samples[i])) * 32767), 44 + i * 2);
+  ensureParent(file);
+  writeFileSync(file, buf);
 }
 
 /** Photo files in a folder that FFmpeg usually cannot read (HEIC/HEIF), so callers can tell the person to convert them. */

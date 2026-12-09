@@ -56,7 +56,8 @@ A direct instruction in chat always wins over this file. Delete a line to fall b
 - **Level between speech:** -17 dB (pauses and B-roll-only stretches)
 - **Beat-sync cuts:** only when `beat-grid.mjs` reports a steady grid; speech timing always wins
 - **Fades:** 0.3 s in, 1.5 s out
-- **Sound effects:** none unless asked
+- **Sound effects:** suggest
+  (`none` | `suggest` | `auto`. `suggest` = the agent proposes a few effects at the B-roll stop and adds only the ones you approve. See `references/sfx.md`.)
 
 ## 8. Loudness
 - **Target:** -14 LUFS integrated (accepted -14.8 to -13.7), true peak at or below -1.4 dBFS

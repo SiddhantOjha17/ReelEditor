@@ -1,0 +1,61 @@
+# Sound effects (propose, never pile on)
+
+`sfx/` holds the effects (a starter set is copied in by `init-project.mjs`; the person can add their own). Effects are optional and always **proposed**: nothing goes into the mix until the person has said yes to it. Zero effects is a fine and often right answer.
+
+## Setting (`Sound effects:` in `editing-rules.md`)
+
+- `none`: do not propose any.
+- `suggest` (default when the line is missing and `sfx/` has files): propose at stop 3, add only what is approved.
+- `auto`: add what fits without asking, still listed in the delivery note.
+
+## Before proposing
+
+1. **Index once, and again when `sfx/` changes:** `node <SKILL_DIR>/scripts/index-sfx.mjs sfx`. It measures each file and guesses a `kind` from its name: `ui` (tick, click, pluck), `confirm`, `hit`, `whoosh` (sweeps too), `riser`, `accent` (bell, bong). Files it cannot place are listed under `needs_tag`.
+2. **You cannot hear audio.** The manifest says what a file is called and how long and loud it is, not how it sounds. Do not claim a sound "fits". Build one audition file for the person and ask them to listen: `node <SKILL_DIR>/scripts/index-sfx.mjs sfx --audition work/sfx_audition.wav` (add `--kind hit` for one group). `work/sfx_audition.txt` lists the start time of each file. Ask them which to avoid or rename, and write their answers into the manifest (`heard: true`, `note`). Do this once per library, not per video.
+
+## What a good editor adds (and why)
+
+An effect earns its place only when it marks something **the viewer sees**. Typical, in order of usefulness:
+
+| Moment | Kind | Notes |
+|---|---|---|
+| A stat card appears (a spoken number) | `ui` | Soft and short. Same sound for every card in the film. |
+| A hero caption or title lands | `hit` (soft or light) | Once or twice in a film, not on every emphasis. |
+| Hard cut into a high-energy hook | `hit` | Only the opening or one big beat. |
+| A section change with a visible move or punch-in | `whoosh` | Short, quiet, rare. |
+| A build into a reveal ("and the result…") | `riser`, then a `hit` | At most once. |
+| A milestone said out loud ("sub 1:40") | `confirm` | Light touch. |
+
+## Restraint (a balance, not a rule)
+
+- **Count:** think about one effect per 8 to 10 s of film at most, so about 4 to 5 in a 45 s reel. Fewer is usually better. If you cannot say what each one marks, drop it.
+- **Never under speech** unless it is quiet and under 0.3 s. Prefer the gaps between phrases.
+- **Same job, same sound:** every stat card uses one `ui` file. Do not rotate through five ticks.
+- **No effect on a cut that already has a strong beat** from music.
+- **Fitness tone:** short, dry and physical. Skip comic, sci-fi or "game" sounds, and nothing that sounds like a notification the viewer's phone could make.
+- **Level:** effects sit under the voice (default `gain_db` -9, files peak at -3 dBFS). Make a heavy `hit` quieter than a tick would suggest, and say levels are measured, not heard.
+- **Never re-use** the same file twice within 10 s.
+
+## The proposal (at stop 3, with the cutaway table)
+
+Add a short table, and ask for a yes per row or "all":
+
+| # | Time | Picture event | Sound | Why |
+|---|---|---|---|---|
+| 1 | 12.4 s | "4:15 /km" card appears | `ui_tick_1.wav` | marks the number |
+
+Also say how many you considered and dropped, and that the person has not heard them unless the audition was done. Save the approved ones to `work/stage3/sfx_plan.json`:
+
+```json
+[{ "file": "sfx/ui_tick_1.wav", "at": 12.4, "gain_db": -9, "why": "4:15 /km card appears" }]
+```
+
+`at` is the time of the picture event in the film. The mixer lands the effect's loudest moment one frame after it, using `peak_at_s` from the manifest.
+
+## Mixing and versions
+
+`mix-audio.mjs ... --sfx work/stage3/sfx_plan.json` adds the effects to the voice (and music) before the single loudness pass. The picture is not re-rendered, so a version without effects is the same command without `--sfx`. If the person asks for "no effects" or "no music", keep the other one.
+
+## Licensing
+
+The starter files are CC0 or MIT (see `sfx/SOURCES.md`). Files the person adds are theirs: do not download effects for them, and do not use a sound from a video or a streaming service.
