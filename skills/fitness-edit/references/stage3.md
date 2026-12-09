@@ -1,0 +1,45 @@
+# Stage 3: captions, overlays, audio, render
+
+Values in `[brackets]` come from `editing-rules.md`.
+
+## 1. Captions and the style board
+
+1. Write `work/stage3/captions_spec.json` (format in the header of `scripts/build-captions.mjs`): the cleaned words file, the film length, hand-written chunks (a group ends at a sentence end, a pause of 150 ms or more, or [4] words; phrases must read naturally; `*key words*` get emphasis, rarely; a leading `!` makes a hero line), zones by film time, and display replacements so spoken numbers read as digits (`["\\b140\\b", "1:40"]`).
+2. **Placement.** Look at where the face, chin, mic and hands sit in every framing before choosing a zone. On a 1080x1920 talking head the shirt area below the chin is often around y 1250 to 1440. Over B-roll put captions above the subject's head (about y 570 to 760) unless the shot is a face close-up. The `check` text-over-face notice must not fire. A platform bottom safe-zone warning may be kept on purpose only when the only fix would cover the mouth: record it.
+3. **Style board (before the render).** If the style is not settled in the rules, or the person asked to see options, build the captions three ways, mount each in turn, `snapshot` the same frame, and show the three stills side by side:
+   - `node <SKILL_DIR>/scripts/build-captions.mjs work/stage3/captions_spec.json studio/compositions/captions.html --preset clean` (then `bold-block`, `minimal-shadow`, or `--style docs/caption-style.json`)
+   - `npx hyperframes snapshot --at <t> ` after each build.
+   Ask which. This is cheap; a full render per style is not. In `express` mode use the style from the rules.
+4. Mount the file as one captions host (`data-track-kind="captions"`), as the `hyperframes` skill's `references/captions.md` describes.
+
+## 2. Workout overlays (HUD cards)
+
+Only where the speaker says a number that is in the rules' trigger list ([distance, pace, heart rate, sets x reps, weight, calories, target time]). One graphics host, a top corner, 1.5 to 2.6 s each, text at least 28 px. Do not add a card whose number only repeats the caption. Never invent a number.
+
+## 3. Render the picture once
+
+- Draft while iterating: `npx hyperframes render -q draft -f 30 -o work/stage3/render_draft.mp4` (add `--start` and `--end` to render a stretch).
+- Final picture: `npx hyperframes render -q delivery -f 30 -o work/stage3/render_raw.mp4`. Its audio is ignored: the sound is mixed separately, so changing or dropping the music never needs another render.
+- Before rendering: `npx hyperframes check --json` (fix every error, weigh every warning), `snapshot --at` on several captions and every card, read them, and check one frame sequence across a caption group to confirm the reveal timing.
+
+## 4. Audio
+
+Follow `music.md`. In short:
+
+`node <SKILL_DIR>/scripts/mix-audio.mjs work/stage3/render_raw.mp4 exports/<slug>_v<N>.mp4 --voice work/stage1/aroll_clean.mp4 [--music "music/NAME.mp3" --music-start <s> --also-no-music exports/<slug>_v<N>_no-music.mp4]`
+
+With music, writing the no-music variant too is nearly free: say so and offer both. Without music, omit `--music`.
+
+## 5. Check the export
+
+`node <SKILL_DIR>/scripts/qc.mjs exports/<slug>_v<N>.mp4 --plan work/stage2/broll_plan.json --timeline work/stage1/aroll_clean.timeline.json --words work/stage1/aroll_clean.words.json` (add the rule values that differ from the defaults: `--width --height --fps --lufs --max-gap`). It measures resolution, frame rate, A/V length, black frames, frozen picture, silence, loudness, true peak, the longest gap between visual changes, cutaway lengths, and how close each cut-in is to a word onset. Fix every FAIL; report every WARN. Then make a contact sheet of frames from the final file and look at it.
+
+## 6. Record and deliver
+
+- Write `exports/<slug>_v<N>.review.md`: creative calls, what was measured versus only looked at, weakest shot, warnings kept on purpose. Add a line to `CHANGELOG.md` in the project root. Say plainly that the sound was **measured, not heard**.
+- Optional extras if useful: a cover frame (`snapshot` of the strongest moment), an `.srt` sidecar (`npx hyperframes transcribe` supports `--to srt`), and two or three caption-and-hashtag suggestions.
+- Deliver as in `SKILL.md` ("Delivery note"). Mention that editing continues in the preview link or the HyperFrames desktop app.
+
+## Revisions after delivery ("without music", "different caption style")
+
+Keep earlier exports. Save the earlier sources under `work/stage3/v<N>/` before regenerating (copy `captions_spec.json`, the caption and HUD compositions, `index.html`). Change only what was asked. A change to music or loudness needs only `mix-audio.mjs`; a caption change needs a render; export a new version number either way.

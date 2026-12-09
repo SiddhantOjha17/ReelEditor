@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+// Scaffold a fitness-edit project in the current folder. Safe to run again: it only adds what is missing and
+// NEVER overwrites a file or touches footage.
+//
+// Usage (from the project root): node <SKILL_DIR>/scripts/init-project.mjs [--no-rules]
+// Creates: raw/ b-roll/ music/ sfx/ references/ exports/ work/ docs/ (if missing), editing-rules.md from the template
+// (if missing; skip with --no-rules), and a .gitignore that keeps media and intermediates out of git (if missing).
+// Cross-platform: Node only.
+import { existsSync, mkdirSync, copyFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs, SKILL_REL } from "./lib/common.mjs";
+
+const args = parseArgs(process.argv.slice(2), ["no-rules"]);
+const here = dirname(fileURLToPath(import.meta.url));
+const made = [];
+for (const d of ["raw", "b-roll", "music", "sfx", "references", "exports", "work", "docs"]) {
+  if (!existsSync(d)) { mkdirSync(d, { recursive: true }); made.push(`${d}/`); }
+}
+if (!args.has("no-rules") && !existsSync("editing-rules.md")) {
+  copyFileSync(join(here, "..", "assets", "editing-rules.template.md"), "editing-rules.md");
+  made.push("editing-rules.md (from the template)");
+}
+if (!existsSync(".gitignore")) {
+  writeFileSync(".gitignore", [
+    "# media and intermediates stay out of git; decisions (rules, plans, studio sources) stay in",
+    ".DS_Store", "Thumbs.db",
+    "raw/", "b-roll/*.mp4", "b-roll/*.mov", "music/", "sfx/", "exports/", "references/",
+    "work/**/*.mp4", "work/**/*.mov", "work/**/*.wav", "work/**/*.jpg", "work/**/*.png", "work/broll-frames/",
+    "studio/assets/", "studio/node_modules/", "studio/.thumbnails/", "studio/.transcode-cache/", "studio/.waveform-cache/", "studio/.hyperframes/",
+    "",
+  ].join("\n"));
+  made.push(".gitignore");
+}
+console.log(made.length ? `created: ${made.join(", ")}` : "nothing to create: the project is already set up");
+console.log(`next: node ${SKILL_REL}/scripts/doctor.mjs`);

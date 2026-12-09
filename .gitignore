@@ -1,0 +1,16 @@
+.DS_Store
+Thumbs.db
+node_modules/
+# a test or real project created inside a clone of this repo
+raw/
+b-roll/
+music/
+sfx/
+exports/
+work/
+studio/
+*.mp4
+*.mov
+*.wav
+*.mp3
+.claude/settings.local.json

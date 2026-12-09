@@ -1,0 +1,92 @@
+# ReelEditor
+
+A [Claude Code](https://claude.com/claude-code) skill that edits fitness talking-head footage (running, gym, yoga, nutrition) into a finished vertical reel. It works in three stages and stops for your approval after each one, so nothing is cut, placed or rendered behind your back. It runs the same on **Windows and Mac**.
+
+This repository holds one skill, [`fitness-edit`](skills/fitness-edit), laid out like the other public skill repositories (`skills/<name>/SKILL.md`, a `.claude-plugin/` manifest, CI under `.github/`).
+
+## What it does
+
+| Stage | What happens | You approve |
+|---|---|---|
+| **1. Clean A-roll** | Probes the footage, transcribes, measures pauses from the audio, plans the cuts, renders a small draft you can listen to, then cuts | The cut plan and draft, then the cleaned cut |
+| **2. B-roll and pacing** | Indexes your cutaway clips, matches them to what you say, checks the rhythm | The cutaway table, with an honest coverage line |
+| **3. Captions, overlays, audio** | Caption style board, workout number cards, one picture render, audio mix (optional music, ducking, -14 LUFS), measured QC | The delivery note |
+
+It is style-agnostic. Everything that differs between creators (caption look, pace, whether music or generated and 3D visuals are welcome, overlay numbers, language) lives in your own `editing-rules.md`. On a first run with no rules file, the skill interviews you and writes one.
+
+Rules it always keeps: it never writes into `raw/`, never overwrites an export, never puts a number on screen that you did not say, and labels anything that is not real footage.
+
+## Install
+
+Requirements: [Node.js](https://nodejs.org) 22 or newer and FFmpeg (Mac `brew install ffmpeg`, Windows `winget install Gyan.FFmpeg`). The scripts are plain Node with no packages to install.
+
+The skill renders with the [HyperFrames](https://github.com/heygen-com/hyperframes) skill, so install that too:
+
+```bash
+npx skills add heygen-com/hyperframes
+```
+
+Then install this skill, using whichever way you prefer.
+
+**As a Claude Code plugin**
+
+```bash
+claude plugin marketplace add SiddhantOjha17/ReelEditor
+claude plugin install reel-editor@reel-editor
+```
+
+**With the skills installer**
+
+```bash
+npx skills add SiddhantOjha17/ReelEditor
+```
+
+**By hand** (works for any project)
+
+Copy `skills/fitness-edit/` into your project as `.claude/skills/fitness-edit/` (or into `~/.claude/skills/fitness-edit/` for every project).
+
+## First use
+
+1. In an empty project folder run `node <skill folder>/scripts/doctor.mjs` to check FFmpeg and Node, then `node <skill folder>/scripts/init-project.mjs` to create the folders. Claude does both for you when you ask it to edit.
+2. Put your takes in `raw/`, cutaway clips in `b-roll/`, and an optional track in `music/`.
+3. Ask Claude: *"Edit the footage in raw/ into a reel using my b-roll."*
+
+```
+raw/          your takes (never modified)
+b-roll/       cutaway clips and their index
+music/        optional music
+sfx/          optional sound effects
+exports/      finished videos only
+work/         everything intermediate
+editing-rules.md   your rules (written for you on first run)
+```
+
+Phone and messaging-app footage is fine, but the skill will tell you when a source is low resolution (a 576 px wide clip is soft at 1080x1920) or re-compressed, and offers the original files, an upscale, or a smaller export.
+
+## Layout
+
+```
+.claude-plugin/        plugin.json and marketplace.json
+.github/workflows/     smoke tests on Windows, macOS and Linux
+skills/fitness-edit/
+  SKILL.md             entry point: rules, precedence, the three stops
+  references/          stage 1 to 3, B-roll indexing, music, onboarding, pitfalls
+  scripts/             Node scripts, and scripts/test/smoke.mjs
+  assets/              editing-rules.template.md
+  evals/evals.json     prompts for checking the skill
+```
+
+## Tests
+
+```bash
+node skills/fitness-edit/scripts/test/smoke.mjs
+```
+
+It generates its own clips with FFmpeg (including a file name with spaces and parentheses, a rotated clip and a clip with no audio) and runs every script. The workflow in `.github/workflows/smoke.yml` runs it on Windows, macOS and Linux for every push. Windows is verified by that workflow, not by hand.
+
+## Status
+
+- Version 0.1.0. The smoke tests pass on macOS; the Windows and Linux jobs have not run yet because the repository has not been pushed.
+- Tested with English speech. Other languages are supported through the transcription settings, but untested.
+- Mixing needs an FFmpeg recent enough for `amix normalize=0`; `doctor.mjs` tests for it directly.
+- No license file is included yet, so others cannot legally reuse it until one is added.

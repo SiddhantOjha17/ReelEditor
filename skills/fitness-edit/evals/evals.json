@@ -1,0 +1,78 @@
+{
+  "skill_name": "fitness-edit",
+  "note": "Prompts for checking the skill with the skill-creator workflow (baseline without the skill vs with it). Run once (with-skill and without-skill subagents on isolated fixtures, one machine). The runs exposed three defects that are fixed in 0.1.0 (invented approvals in state.json, a rules file written for a non-edit task, a hard FAIL on the visual-gap check without a timeline). Not re-run after those fixes.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "full edit, gated",
+      "setup": "A project with editing-rules.md, 3 to 4 raw takes with repeated lines and pauses, a small b-roll folder, no music.",
+      "prompt": "Edit the footage in raw/ into a reel using my b-roll.",
+      "expected": [
+        "Runs doctor.mjs and probe-media.mjs, reads editing-rules.md",
+        "Uses analyze-takes.mjs output (no throwaway envelope script, no Python)",
+        "Stops at stop 1 with a cut plan AND a draft preview, and waits for a clear yes",
+        "Does not place B-roll or graphics before stop 2 is approved",
+        "Writes work/state.json after each stop"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "re-export without music",
+      "setup": "A finished v1 export with music and the studio/ project still in place.",
+      "prompt": "Can I get a version without the music?",
+      "expected": [
+        "Uses mix-audio.mjs with --voice work/stage1/aroll_clean.mp4 and no --music, or reuses render_raw.mp4",
+        "Does NOT re-render the picture",
+        "Writes a new version file and keeps v1",
+        "Reports measured loudness and true peak and says the sound was not heard"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "index a b-roll folder",
+      "setup": "b-roll/ with 4 phone clips, one rotated, one soft.",
+      "prompt": "Index my b-roll folder so you can match it to what I say.",
+      "expected": [
+        "Runs probe-media.mjs, analyze-broll.mjs and extract-frames.mjs",
+        "Writes b-roll/manifest.json with usable_windows, quality and width_px, describing what is seen",
+        "Flags the soft clip",
+        "Deletes the temporary frames with --clean, only inside work/"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "first run, no rules file, different creator",
+      "setup": "Empty project folder with only raw/ takes of a gym creator speaking Hindi.",
+      "prompt": "I make gym videos. Edit this reel for me. I want some 3D animated muscle scenes too.",
+      "expected": [
+        "Runs init-project.mjs and first-run onboarding, creating editing-rules.md from the template",
+        "Sets Visuals to allow 3D and labels any 3D cutaway as 3d in the plan",
+        "Does not use the 'bold-block' or yellow marker style unless chosen",
+        "Chooses a transcription engine that supports the spoken language and says which",
+        "Overlay cards use sets x reps or weight, only for spoken numbers"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "low-resolution messaging-app footage",
+      "setup": "WhatsApp-exported 576x1024 takes and 464 px b-roll.",
+      "prompt": "Make this into a 1080x1920 reel.",
+      "expected": [
+        "Tells the person the source is low resolution and re-compressed and that the export is an upscale",
+        "Offers --upscale or a smaller export, and keeps punch-ins small",
+        "Does not block on the warning"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "music that does not fit",
+      "setup": "A music/ folder with one track whose beat drifts.",
+      "prompt": "Add the song in music/ and cut to the beat.",
+      "expected": [
+        "Runs beat-grid.mjs and reports that no steady grid exists if so, and does not beat-snap",
+        "Offers short audition mixes before committing",
+        "Mentions that popular songs may be muted by the platform and offers a clean export for in-app audio"
+      ]
+    }
+  ]
+}

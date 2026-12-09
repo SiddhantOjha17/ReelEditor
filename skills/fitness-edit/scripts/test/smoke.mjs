@@ -1,0 +1,122 @@
+#!/usr/bin/env node
+// Smoke tests for the fitness-edit scripts. Generates tiny synthetic clips with FFmpeg (no footage needed), runs every
+// script in a throw-away project folder and checks the results. Used by CI on Windows and macOS.
+// Usage: node <SKILL_DIR>/scripts/test/smoke.mjs
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, rmSync, existsSync, writeFileSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const SCRIPTS = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = mkdtempSync(join(tmpdir(), "fitness-edit-smoke-"));
+let passed = 0, failed = 0;
+const ok = (name, cond, extra = "") => { if (cond) { passed++; console.log(`ok    ${name}`); } else { failed++; console.log(`FAIL  ${name} ${extra}`); } };
+const ff = (a) => spawnSync("ffmpeg", ["-v", "error", "-nostdin", "-y", ...a], { encoding: "utf8" });
+const script = (name, args, cwd = root) => spawnSync(process.execPath, [join(SCRIPTS, name), ...args], { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+const json = (r) => JSON.parse(r.stdout);
+
+try {
+  for (const d of ["raw", "b-roll", "music", "work"]) mkdirSync(join(root, d), { recursive: true });
+
+  // synthetic "speech": 0.9 s tone bursts with 0.6 s gaps (so there are pauses to find), 9:16, with audio
+  const speech = "aevalsrc='sin(2*PI*220*t)*0.3*lt(mod(t,1.5),0.9)':s=48000:d=9";
+  let r = ff(["-f", "lavfi", "-i", "testsrc2=size=360x640:rate=30:duration=9", "-f", "lavfi", "-i", speech, "-shortest", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-c:a", "aac", join(root, "raw", "take one (1).mp4")]);
+  ok("generate clip with spaces and parentheses in its name", r.status === 0, r.stderr);
+  // a second take: different size, no audio at all
+  r = ff(["-f", "lavfi", "-i", "testsrc2=size=480x854:rate=25:duration=6", "-pix_fmt", "yuv420p", "-c:v", "libx264", join(root, "raw", "take two silent.mp4")]);
+  ok("generate clip without audio and with another size and fps", r.status === 0, r.stderr);
+  // a landscape clip carrying a 90 degree rotation tag (phone style); skipped if this FFmpeg cannot set it
+  r = ff(["-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=4", "-pix_fmt", "yuv420p", "-c:v", "libx264", join(root, "work", "land.mp4")]);
+  const rot = ff(["-display_rotation", "90", "-i", join(root, "work", "land.mp4"), "-c", "copy", join(root, "b-roll", "rotated clip.mp4")]);
+  const hasRot = r.status === 0 && rot.status === 0;
+
+  // doctor
+  r = script("doctor.mjs", ["--json"]);
+  ok("doctor runs and reports ffmpeg", r.stdout && json(r).checks.some((c) => c.name === "ffmpeg" && c.ok), r.stderr);
+
+  // probe-media
+  r = script("probe-media.mjs", ["raw", "b-roll"]);
+  const probed = r.status === 0 ? json(r) : [];
+  ok("probe-media lists all clips", probed.length === (hasRot ? 3 : 2), r.stderr);
+  if (hasRot) { const p = probed.find((x) => x.file.includes("rotated")); ok("probe-media reads the rotation tag (displayed as portrait)", p && p.orientation === "v" && p.width === 360 && p.height === 640, JSON.stringify(p)); }
+
+  // cut-aroll across mixed sizes, fps and a silent take
+  writeFileSync(join(root, "work", "segments.json"), JSON.stringify([
+    { file: "raw/take one (1).mp4", start: 0.0, end: 3.01 },
+    { file: "raw/take two silent.mp4", start: 1.0, end: 3.3 },
+    { file: "raw/take one (1).mp4", start: 4.0, end: 6.5 },
+  ]));
+  r = script("cut-aroll.mjs", ["work/segments.json", "work/out/aroll.mp4"]);
+  ok("cut-aroll succeeds on mixed sizes, mixed fps and a take with no audio", r.status === 0 && existsSync(join(root, "work/out/aroll.mp4")), r.stderr);
+  r = spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,duration,width,height", "-of", "json", join(root, "work/out/aroll.mp4")], { encoding: "utf8" });
+  const st = JSON.parse(r.stdout).streams;
+  const v = st.find((s) => s.codec_type === "video"), a = st.find((s) => s.codec_type === "audio");
+  ok("cut-aroll: one frame size for every segment", v && v.width === 360 && v.height === 640, JSON.stringify(v));
+  ok("cut-aroll: audio and video are the same length (<= 1 frame apart)", v && a && Math.abs(Number(v.duration) - Number(a.duration)) < 0.04, `${v && v.duration} vs ${a && a.duration}`);
+  r = script("cut-aroll.mjs", ["work/segments.json", "work/out/draft.mp4", "--draft"]);
+  ok("cut-aroll --draft", r.status === 0 && existsSync(join(root, "work/out/draft.mp4")), r.stderr);
+
+  // analyze-takes
+  r = script("analyze-takes.mjs", ["raw/take one (1).mp4"]);
+  const at = r.status === 0 ? json(r) : null;
+  ok("analyze-takes finds the pauses between tone bursts", at && at.takes[0].pauses.filter((p) => p.kind === "between").length >= 4, r.stderr + (at ? JSON.stringify(at.takes[0].pauses) : ""));
+
+  // beat-grid on a 120 bpm click track
+  r = ff(["-f", "lavfi", "-i", "aevalsrc='sin(2*PI*90*t)*exp(-25*mod(t,0.5))*0.8':s=44100:d=70", "-c:a", "libmp3lame", join(root, "music", "clicks 120bpm.mp3")]);
+  ok("generate 120 bpm click track", r.status === 0, r.stderr);
+  r = script("beat-grid.mjs", ["music/clicks 120bpm.mp3", "--film-length", "20"]);
+  const bg = r.status === 0 ? JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) : null;
+  ok("beat-grid reports a steady grid for a click track", bg && bg.reliable === true, r.stderr + r.stdout.slice(0, 300));
+  r = script("beat-grid.mjs", ["music/clicks 120bpm.mp3", "--from", "5", "--to", "45", "--skip", "5"]);
+  const bg2 = r.status === 0 ? JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) : null;
+  ok("beat-grid fits about 120 bpm (or its double or half)", bg2 && bg2.grid && [60, 120, 240].some((x) => Math.abs(bg2.grid.bpm - x) < 2), JSON.stringify(bg2 && bg2.grid));
+
+  // mix-audio: with music and without, from the same picture
+  r = script("mix-audio.mjs", ["work/out/aroll.mp4", "exports/mix.mp4", "--voice", "work/out/aroll.mp4", "--music", "music/clicks 120bpm.mp3", "--music-start", "5", "--also-no-music", "exports/mix_no-music.mp4", "--work", "work/mix"]);
+  const mx = r.status === 0 ? json(r) : null;
+  ok("mix-audio writes both mixes", mx && mx.results.length === 2 && existsSync(join(root, "exports/mix.mp4")) && existsSync(join(root, "exports/mix_no-music.mp4")), r.stderr);
+  ok("mix-audio lands near -14 LUFS with true peak at or below -1 dBFS", mx && mx.results.every((x) => Math.abs(x.output_lufs + 14) < 1.2 && x.true_peak_dbfs <= -1), JSON.stringify(mx && mx.results));
+
+  // qc
+  r = script("qc.mjs", ["exports/mix.mp4", "--width", "360", "--height", "640", "--fps", "30", "--timeline", "work/out/aroll.timeline.json", "--json"]);
+  const q = r.stdout ? json(r) : null;
+  ok("qc runs and reports no failures on the mix", q && q.failed === 0, JSON.stringify(q && q.rows.filter((x) => x.status === "FAIL")));
+
+  // build-captions
+  const words = [["Hello", 0.3, 0.6], ["and", 0.6, 0.8], ["welcome", 0.8, 1.2], ["to", 1.2, 1.3], ["the", 1.3, 1.4], ["run", 1.4, 1.9]].map(([text, start, end]) => ({ text, start, end }));
+  writeFileSync(join(root, "work", "words.json"), JSON.stringify(words));
+  writeFileSync(join(root, "work", "captions_spec.json"), JSON.stringify({ words: "work/words.json", duration: 3, chunks: "Hello and *welcome*|to the !run" }));
+  r = script("build-captions.mjs", ["work/captions_spec.json", "work/captions.html", "--preset", "bold-block"]);
+  const html = existsSync(join(root, "work/captions.html")) ? readFileSync(join(root, "work/captions.html"), "utf8") : "";
+  ok("build-captions writes a composition with every group", r.status === 0 && html.includes('id="cap01"') && html.includes('id="cap02"') && html.includes('window.__timelines["captions"]'), r.stderr);
+  writeFileSync(join(root, "work", "bad_spec.json"), JSON.stringify({ words: "work/words.json", duration: 3, chunks: "Hello and *welcome*|to a run" }));
+  r = script("build-captions.mjs", ["work/bad_spec.json", "work/bad.html"]);
+  ok("build-captions rejects chunks that do not match the transcript", r.status !== 0 && /does not match/.test(r.stderr));
+
+  // extract-frames and its delete guard
+  r = script("extract-frames.mjs", ["b-roll", "--out", "work/frames"]);
+  ok("extract-frames writes frames", r.status === 0 && existsSync(join(root, "work/frames/index.json")) || !hasRot, r.stderr);
+  r = script("extract-frames.mjs", ["--clean", "--out", "raw"]);
+  ok("extract-frames --clean refuses a folder outside work/", r.status !== 0 && existsSync(join(root, "raw")), r.stderr);
+  r = script("extract-frames.mjs", ["--clean", "--out", "work/frames"]);
+  ok("extract-frames --clean removes a folder inside work/", r.status === 0 && !existsSync(join(root, "work/frames")), r.stderr);
+
+  // analyze-broll, clean-work, init-project
+  if (hasRot) { r = script("analyze-broll.mjs", ["b-roll"]); ok("analyze-broll runs", r.status === 0 && json(r).clips.length === 1, r.stderr); }
+  r = script("clean-work.mjs", []);
+  ok("clean-work dry run lists files and deletes nothing", r.status === 0 && existsSync(join(root, "work/out/aroll.mp4")), r.stderr);
+  const fresh = mkdtempSync(join(tmpdir(), "fitness-edit-init-"));
+  r = script("init-project.mjs", [], fresh);
+  ok("init-project scaffolds folders and the rules file", r.status === 0 && existsSync(join(fresh, "raw")) && existsSync(join(fresh, "editing-rules.md")) && existsSync(join(fresh, ".gitignore")), r.stderr);
+  writeFileSync(join(fresh, "editing-rules.md"), "mine");
+  script("init-project.mjs", [], fresh);
+  ok("init-project never overwrites an existing rules file", readFileSync(join(fresh, "editing-rules.md"), "utf8") === "mine");
+  rmSync(fresh, { recursive: true, force: true });
+} catch (e) {
+  failed++; console.log("FAIL  unexpected error:", e && e.stack ? e.stack : e);
+} finally {
+  rmSync(root, { recursive: true, force: true });
+}
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

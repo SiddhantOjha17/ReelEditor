@@ -1,0 +1,38 @@
+name: smoke tests
+
+# Runs every fitness-edit script on synthetic clips, on Windows and macOS (and Linux), so a change that works on one
+# platform cannot silently break another. Needs no footage: the test generates its own clips with FFmpeg.
+on:
+  push:
+    paths: ["skills/fitness-edit/**", ".github/workflows/smoke.yml"]
+  pull_request:
+    paths: ["skills/fitness-edit/**", ".github/workflows/smoke.yml"]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - name: Install FFmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: Install FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Show tool versions
+        run: |
+          node --version
+          ffmpeg -version
+      - name: Smoke tests
+        run: node skills/fitness-edit/scripts/test/smoke.mjs

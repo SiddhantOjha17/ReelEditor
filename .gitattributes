@@ -1,0 +1,9 @@
+# Keep line endings identical on Windows and macOS so scripts, JSON and filter files behave the same.
+* text=auto eol=lf
+*.mp4 binary
+*.mov binary
+*.mp3 binary
+*.wav binary
+*.jpg binary
+*.png binary
+*.woff2 binary
