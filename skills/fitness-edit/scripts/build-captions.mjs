@@ -24,15 +24,8 @@
 // Cross-platform: Node only.
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs, die, ensureParent, readJson, round } from "./lib/common.mjs";
+import { PRESETS } from "./lib/styles.mjs";
 
-const PRESETS = {
-  // neutral default: readable on anything, no decoration beyond an outline
-  clean: { font_family: "Poppins", font_weight: 700, uppercase: false, size: 72, hero_size: 92, min_size: 40, color: "#ffffff", stroke_px: 8, stroke_color: "rgba(8,10,14,0.92)", shadow: "0 6px 18px rgba(0,0,0,0.42)", emphasis: "color", accent: "#FFD21F", accent_text: "#0b0d10", reveal: "word" },
-  // heavy condensed capitals, key words on a colour block
-  "bold-block": { font_family: "Oswald", font_weight: 700, uppercase: true, size: 84, hero_size: 104, min_size: 44, color: "#ffffff", stroke_px: 8, stroke_color: "rgba(8,10,14,0.92)", shadow: "0 6px 18px rgba(0,0,0,0.42)", emphasis: "block", accent: "#FFD21F", accent_text: "#0b0d10", reveal: "word" },
-  // calm sentence case, soft shadow, no outline, no emphasis styling
-  "minimal-shadow": { font_family: "Lato", font_weight: 500, uppercase: false, size: 60, hero_size: 76, min_size: 36, color: "#ffffff", stroke_px: 0, stroke_color: "transparent", shadow: "0 2px 8px rgba(0,0,0,0.55)", emphasis: "none", accent: "#ffffff", accent_text: "#ffffff", reveal: "group" },
-};
 const DEFAULTS = {
   width: 1080, height: 1920, max_width: 880, default_zone: "low", max_words: 4,
   zones: { low: { top: 1250, height: 190 }, top: { top: 570, height: 190 }, mid: { top: 900, height: 190 } },

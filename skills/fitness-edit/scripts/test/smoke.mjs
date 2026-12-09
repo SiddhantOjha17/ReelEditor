@@ -31,6 +31,46 @@ try {
   const rot = ff(["-display_rotation", "90", "-i", join(root, "work", "land.mp4"), "-c", "copy", join(root, "b-roll", "rotated clip.mp4")]);
   const hasRot = r.status === 0 && rot.status === 0;
 
+  // thumbnails: pick frames, build a cover composition (with its honesty rule), and measure a cover against its plain render
+  r = script("pick-frames.mjs", ["raw/take one (1).mp4", "--out", "work/thumb/cands", "--count", "4", "--min-gap", "1"]);
+  const cj = existsSync(join(root, "work/thumb/cands/candidates.json")) ? JSON.parse(readFileSync(join(root, "work/thumb/cands/candidates.json"), "utf8")) : { candidates: [] };
+  ok("pick-frames shortlists frames and builds a contact sheet", r.status === 0 && cj.candidates.length >= 2 && existsSync(join(root, "work/thumb/cands/sheet.jpg")) && existsSync(join(root, cj.candidates[0].file)), r.stderr);
+  const fr = cj.candidates.length ? cj.candidates[0].file : "";
+  const spec = (o) => { writeFileSync(join(root, "work/thumb/spec.json"), JSON.stringify({ frame: fr, text: "RUN FAST", source: "user", emphasis: ["fast"], extras: [{ type: "arrow", x: 500, y: 900, rotate: 200 }, { type: "badge", x: 150, y: 380, text: "Day 1" }], ...o })); };
+  spec({});
+  r = script("build-thumbnail.mjs", ["work/thumb/spec.json", "--project", "work/thumb/project"]);
+  const thumbHtml = existsSync(join(root, "work/thumb/project/index.html")) ? readFileSync(join(root, "work/thumb/project/index.html"), "utf8") : "";
+  ok("build-thumbnail writes a composition with the text, an emphasis block and shapes", r.status === 0 && thumbHtml.includes("RUN") && thumbHtml.includes("class=\"emb\"") && thumbHtml.includes("<svg") && thumbHtml.includes("Day 1") && existsSync(join(root, "work/thumb/project/assets/frame.jpg")), r.stderr);
+  r = script("build-thumbnail.mjs", ["work/thumb/spec.json", "--project", "work/thumb/project", "--plain"]);
+  const plainHtml = readFileSync(join(root, "work/thumb/project/index.html"), "utf8");
+  ok("build-thumbnail --plain leaves out the text and shapes", r.status === 0 && !plainHtml.includes("RUN FAST") && !plainHtml.includes("<svg") && plainHtml.includes("bgimg"), r.stderr);
+  spec({ text: "SUB 1:40", source: "said" });
+  r = script("build-thumbnail.mjs", ["work/thumb/spec.json", "--project", "work/thumb/project"]);
+  ok("build-thumbnail refuses an unconfirmed number from the video", r.status !== 0 && /numbers_confirmed/.test(r.stderr));
+  writeFileSync(join(root, "work/thumb/words.json"), JSON.stringify([{ text: "run" }, { text: "slowly" }]));
+  spec({ text: "RUN FAST", source: "said" });
+  r = script("build-thumbnail.mjs", ["work/thumb/spec.json", "--project", "work/thumb/project", "--words", "work/thumb/words.json"]);
+  ok("build-thumbnail refuses words that were not said", r.status !== 0 && /not said/.test(r.stderr) && /fast/i.test(r.stderr));
+  spec({ extras: [{ type: "sticker" }] });
+  r = script("build-thumbnail.mjs", ["work/thumb/spec.json", "--project", "work/thumb/project"]);
+  ok("build-thumbnail rejects an unknown element type", r.status !== 0 && /unknown extra/.test(r.stderr));
+  // qc-thumb: a plain 1080x1920 picture, and a cover with a white block added inside / outside the safe area
+  ff(["-f", "lavfi", "-i", "color=c=0x202020:size=1080x1920:rate=1", "-frames:v", "1", join(root, "work/thumb/plain.png")]);
+  ff(["-f", "lavfi", "-i", "color=c=0xc0c0c0:size=1080x1920:rate=1", "-frames:v", "1", join(root, "work/thumb/plain_light.png")]);
+  ff(["-i", join(root, "work/thumb/plain_light.png"), "-vf", "drawbox=x=200:y=900:w=600:h=200:color=white@1:t=fill", join(root, "work/thumb/cover_weak.png")]);
+  ff(["-i", join(root, "work/thumb/plain.png"), "-vf", "drawbox=x=200:y=900:w=600:h=200:color=white@1:t=fill", join(root, "work/thumb/cover_ok.png")]);
+  ff(["-i", join(root, "work/thumb/plain.png"), "-vf", "drawbox=x=200:y=1700:w=600:h=150:color=white@1:t=fill", join(root, "work/thumb/cover_low.png")]);
+  r = script("qc-thumb.mjs", ["work/thumb/cover_ok.png", "--plain", "work/thumb/plain.png", "--jpg", "exports/thumb_ok.jpg", "--sheet", "work/thumb/sheet_ok.jpg"]);
+  const qj = r.stdout ? JSON.parse(r.stdout) : { checks: [] };
+  const qst = (n) => (qj.checks.find((c) => c.name === n) || {}).status;
+  ok("qc-thumb passes a cover inside the safe area and writes the upload file and preview sheet", r.status === 0 && qst("grid-safe area") === "pass" && qst("above the button zone") === "pass" && existsSync(join(root, "exports/thumb_ok.jpg")) && existsSync(join(root, "work/thumb/sheet_ok.jpg")), r.stderr + r.stdout);
+  r = script("qc-thumb.mjs", ["work/thumb/cover_weak.png", "--plain", "work/thumb/plain_light.png"]);
+  ok("qc-thumb fails a low-contrast cover", r.status !== 0 && JSON.parse(r.stdout).checks.some((c) => c.name === "contrast" && c.status === "fail"), r.stderr);
+  r = script("qc-thumb.mjs", ["work/thumb/cover_low.png", "--plain", "work/thumb/plain.png"]);
+  ok("qc-thumb fails elements outside the grid-safe area", r.status !== 0 && JSON.parse(r.stdout).checks.some((c) => c.name === "grid-safe area" && c.status === "fail"), r.stderr);
+  r = script("qc-thumb.mjs", ["work/thumb/plain.png", "--plain", "work/thumb/plain.png"]);
+  ok("qc-thumb fails a cover with no text or shapes", r.status !== 0 && JSON.parse(r.stdout).checks.some((c) => c.name === "elements" && c.status === "fail"), r.stderr);
+
   // photos in b-roll: a JPG and a (fake) HEIC
   r = ff(["-f", "lavfi", "-i", "testsrc2=size=720x1280:rate=1", "-frames:v", "1", join(root, "b-roll", "photo one.jpg")]);
   ok("generate a photo with a space in its name", r.status === 0, r.stderr);

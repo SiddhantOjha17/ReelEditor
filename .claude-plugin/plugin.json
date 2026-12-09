@@ -1,7 +1,7 @@
 {
   "name": "reel-editor",
   "description": "Edit fitness talking-head footage (running, gym, yoga, nutrition) into a finished vertical reel in three approval-gated stages. Windows and Mac.",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "license": "MIT",
   "author": { "name": "SiddhantOjha17", "url": "https://github.com/SiddhantOjha17" },
   "homepage": "https://github.com/SiddhantOjha17/ReelEditor",
