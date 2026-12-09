@@ -67,7 +67,22 @@ editing-rules.md   your rules (written for you on first run)
 
 **Your rules and style guide.** `editing-rules.md` and `docs/styleguide.md` start from generic templates. To make them yours, ask Claude: *"Ask me questions and update my editing rules."* It asks only what you want to change, edits those values, shows you what changed, and saves once you say yes. If you add reference videos to `references/`, ask it to *"build my style guide from the references"* and it fills the style guide from what it sees in them, then suggests matching changes to your rules.
 
+**Photos work as B-roll too.** Put JPG, PNG or WebP files in `b-roll/` next to the clips. They are indexed, matched by meaning and held 1.5 to 3 s with a slow zoom. iPhone HEIC photos must be exported as JPG first, and the skill tells you if it finds one.
+
 Phone and messaging-app footage is fine, but the skill will tell you when a source is low resolution (a 576 px wide clip is soft at 1080x1920) or re-compressed, and offers the original files, an upscale, or a smaller export.
+
+## Updating
+
+Your own files (`editing-rules.md`, `docs/styleguide.md`, `raw/`, `b-roll/`, `exports/`) live in your project, not in the skill, so updating the skill never touches them.
+
+| You installed with | Update with |
+|---|---|
+| `git clone` + `--plugin-dir` | `git pull` inside the cloned `ReelEditor` folder, then restart Claude Code |
+| `npx skills add` | `npx skills update`, or run `npx skills add SiddhantOjha17/ReelEditor` again |
+| Copied the folder by hand | Download the repo again and replace `.claude/skills/fitness-edit/` with the new `skills/fitness-edit/` |
+| `claude plugin marketplace add` (earlier README) | That route was removed. Run `claude plugin marketplace remove reel-editor`, then use one of the options above |
+
+New versions are listed in `.claude-plugin/plugin.json` (`version`). Your existing `editing-rules.md` keeps working after an update. New settings, such as photo B-roll, use the skill default until you add the line, or ask Claude to *"update my editing rules"*.
 
 ## Layout
 
@@ -92,7 +107,7 @@ It generates its own clips with FFmpeg (including a file name with spaces and pa
 
 ## Status
 
-- Version 0.1.0. The smoke tests pass in CI on Windows, macOS and Linux. They check the scripts, not whether Claude follows the skill on each system.
+- Version 0.2.0. The smoke tests pass in CI on Windows, macOS and Linux. They check the scripts, not whether Claude follows the skill on each system.
 - Tested with English speech. Other languages are supported through the transcription settings, but untested.
 - Mixing needs an FFmpeg recent enough for `amix normalize=0`; `doctor.mjs` tests for it directly.
 - Licensed under the MIT License (see `LICENSE`).

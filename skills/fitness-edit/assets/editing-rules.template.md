@@ -27,6 +27,7 @@ A direct instruction in chat always wins over this file. Delete a line to fall b
 - **B-roll length:** 1.5 to 3.5 s
 - **Trim into each clip:** skip the first 1.0 s (or start at the steadiest window in `b-roll/manifest.json`)
 - **B-roll audio:** muted
+- **Photos as B-roll:** allowed (JPG, PNG, WebP), each held 1.5 to 3 s with a slow zoom of at most 106%, never more than 2 photos in a row. Say `no photos` to switch this off.
 - **Visual change at least every:** 4 s
 - **Never hold a static frame longer than:** 5 s
 - **Punch-ins:** 105% allowed to break up a long face stretch; never above 110%

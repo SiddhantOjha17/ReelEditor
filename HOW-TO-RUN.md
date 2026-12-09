@@ -54,7 +54,20 @@ The result lands in `exports/` as `<name>_v1.mp4`. New versions get a new number
 - *"Check the last export."* Runs `qc.mjs` for loudness and rhythm checks.
 - Close the session any time. Progress is saved in `work/state.json` and picked up next time.
 
-## 5. If something fails
+## 5. Updating
+
+Your own files (`editing-rules.md`, `docs/styleguide.md`, `raw/`, `b-roll/`, `exports/`) live in your project, not in the skill, so updating the skill never touches them.
+
+| You installed with | Update with |
+|---|---|
+| `git clone` + `--plugin-dir` | `git pull` inside the cloned `ReelEditor` folder, then restart Claude Code |
+| `npx skills add` | `npx skills update`, or run `npx skills add SiddhantOjha17/ReelEditor` again |
+| Copied the folder by hand | Download the repo again and replace `.claude/skills/fitness-edit/` with the new `skills/fitness-edit/` |
+| `claude plugin marketplace add` (earlier README) | That route was removed. Run `claude plugin marketplace remove reel-editor`, then use one of the options above |
+
+New versions are listed in `.claude-plugin/plugin.json` (`version`). Your existing `editing-rules.md` keeps working after an update. New settings, such as photo B-roll, use the skill default until you add the line, or ask Claude to *"update my editing rules"*.
+
+## 6. If something fails
 
 - Run `node <skill folder>/scripts/doctor.mjs`. It lists what is missing and how to install it.
 - Check the skill's own tests: `node skills/fitness-edit/scripts/test/smoke.mjs`

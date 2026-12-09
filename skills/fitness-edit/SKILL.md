@@ -25,7 +25,7 @@ A repeatable pipeline for fitness videos: a person talking to camera (A-roll), c
 
 ```
 raw/          A-roll takes (never modify, delete, or write into)
-b-roll/       cutaway footage + manifest.json (index)
+b-roll/       cutaway videos and photos + manifest.json (index)
 music/        music beds (optional)
 sfx/          sound effects (optional, usually empty)
 references/   videos whose style to copy (optional)

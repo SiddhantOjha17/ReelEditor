@@ -8,7 +8,7 @@
 // Cross-platform: Node + ffmpeg/ffprobe only.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, basename } from "node:path";
-import { parseArgs, die, ffmpeg, probeFile, walkMedia, fwd, isInside, round } from "./lib/common.mjs";
+import { parseArgs, die, ffmpeg, probeFile, walkMedia, fwd, isInside, round, VISUAL_EXT } from "./lib/common.mjs";
 
 const args = parseArgs(process.argv.slice(2), ["clean"]);
 const out = args.opt("out", "work/broll-frames");
@@ -26,7 +26,7 @@ const pcts = String(args.opt("at", "25,65")).split(",").map(Number);
 const width = args.opt("width", "540");
 const sheetOver = args.num("sheet-over", 6);
 
-const clips = walkMedia(src);
+const clips = walkMedia(src, VISUAL_EXT);
 mkdirSync(out, { recursive: true });
 const index = [];
 clips.forEach((file, i) => {
@@ -34,6 +34,15 @@ clips.forEach((file, i) => {
   const dur = p.duration_s;
   const tag = `clip${String(i + 1).padStart(2, "0")}`;
   const frames = [];
+  if (p.kind === "image") {
+    // a photo: one preview, no sampling and no contact sheet
+    const jpg = join(out, `${tag}_photo.jpg`);
+    const r = ffmpeg(["-v", "error", "-y", "-nostdin", "-i", file, "-frames:v", "1", "-vf", `scale=${width}:-2`, "-q:v", "3", jpg]);
+    if (r.status !== 0) die(r.stderr);
+    frames.push({ pct: null, t: 0, image: fwd(jpg) });
+    index.push({ file: fwd(file), name: basename(file), kind: "image", width: p.width, height: p.height, frames, sheet: null, sheet_note: null });
+    return;
+  }
   for (const pc of pcts) {
     const t = (dur * pc) / 100;
     const jpg = join(out, `${tag}_${pc}.jpg`);
@@ -51,7 +60,7 @@ clips.forEach((file, i) => {
     if (r.status !== 0) die(r.stderr);
   }
   index.push({
-    file: fwd(file), name: basename(file), duration_s: round(dur, 2), width: p.width, height: p.height,
+    file: fwd(file), name: basename(file), kind: "video", duration_s: round(dur, 2), width: p.width, height: p.height,
     frames, sheet: sheet ? fwd(sheet) : null, sheet_note: sheet ? "grid is read left to right, top to bottom; cell k is at t = k seconds" : null,
   });
 });

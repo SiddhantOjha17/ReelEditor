@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// B-roll quality scan: for every clip, find the steadiest and sharpest stretches so Stage 2 can pick a good
+// B-roll quality scan: for every clip (and photo: sharpness only), find the steadiest and sharpest stretches so Stage 2 can pick a good
 // in-point instead of just "skip the first second". Adds numbers to the visual description you write by eye.
 //
 // Usage: node <SKILL_DIR>/scripts/analyze-broll.mjs b-roll [--len 2.5] [--out work/stage2/broll_quality.json]
@@ -11,7 +11,7 @@
 // Measures image quality only: it does not know what the clip SHOWS. Look at the frames for that.
 // Cross-platform: Node + ffmpeg only.
 import { writeFileSync } from "node:fs";
-import { parseArgs, die, ffmpeg, probeFile, walkMedia, round, fwd, ensureParent } from "./lib/common.mjs";
+import { parseArgs, die, ffmpeg, probeFile, walkMedia, round, fwd, ensureParent, VISUAL_EXT } from "./lib/common.mjs";
 
 const args = parseArgs(process.argv.slice(2));
 const src = args.pos[0];
@@ -46,9 +46,16 @@ function shift(a, b, h, R = 6) {
 }
 
 const clips = [];
-for (const file of walkMedia(src)) {
+for (const file of walkMedia(src, VISUAL_EXT)) {
   const p = probeFile(file);
   const h = Math.max(8, Math.round((W * p.height) / p.width / 2) * 2);
+  if (p.kind === "image") {
+    // a photo: sharpness only (no motion, no windows)
+    const r = ffmpeg(["-v", "error", "-nostdin", "-i", file, "-frames:v", "1", "-vf", `scale=${W}:${h},format=gray`, "-f", "rawvideo", "-"], { binary: true });
+    if (r.status !== 0 || r.stdout.length < W * h) die(`decode failed: ${file}\n${r.stderr ? r.stderr.toString() : ""}`);
+    clips.push({ file: fwd(file), kind: "image", width: p.width, height: p.height, sharpness: round(laplacianVar(r.stdout.subarray(0, W * h), h), 1) });
+    continue;
+  }
   const fr = frames(file, h);
   if (fr.length < 6) { clips.push({ file: fwd(file), width: p.width, height: p.height, duration_s: round(p.duration_s, 2), note: "too short to analyse" }); continue; }
   const sharp = fr.map((f) => laplacianVar(f, h));
@@ -66,14 +73,17 @@ for (const file of walkMedia(src)) {
   }
   const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
   clips.push({
-    file: fwd(file), width: p.width, height: p.height, duration_s: round(p.duration_s, 2),
+    file: fwd(file), kind: "video", width: p.width, height: p.height, duration_s: round(p.duration_s, 2),
     sharpness: round(mean(sharp), 1), shake: round(mean(jerk.filter((x) => x !== null)), 2),
     _wins: wins, _med: med, _nWin: nWin,
   });
 }
-// relative flags across the folder
-const ok = clips.filter((c) => c.sharpness !== undefined);
+// relative flags across the folder: videos against videos, photos against photos (a photo is always sharper than a frame of video)
 const med = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+const ok = clips.filter((c) => c.sharpness !== undefined && c.kind !== "image");
+const photos = clips.filter((c) => c.kind === "image");
+const photoSharpMed = photos.length ? med(photos.map((c) => c.sharpness)) : 0;
+for (const c of photos) c.soft = photos.length > 1 && c.sharpness < 0.6 * photoSharpMed;
 const sharpMed = ok.length ? med(ok.map((c) => c.sharpness)) : 0, shakeMed = ok.length ? med(ok.map((c) => c.shake)) : 0;
 for (const c of ok) {
   c.soft = ok.length > 1 && c.sharpness < 0.6 * sharpMed;
@@ -85,6 +95,6 @@ for (const c of ok) {
   c.best_windows = chosen.map((w) => ({ start: round(w.i / FPS, 1), end: round((w.i + c._nWin) / FPS, 1), shake: round(w.shake, 2), sharpness: round(w.sharp, 1) })).sort((a, b) => a.start - b.start);
   delete c._wins; delete c._med; delete c._nWin;
 }
-const report = { note: "Image quality only (sharpness at 240 px width, camera jerk in px at 240 px width). Flags are relative to the other clips in the folder.", len_s: LEN, clips };
+const report = { note: "Image quality only (sharpness at 240 px width, camera jerk in px at 240 px width). Flags are relative to the other clips in the folder. Photos (kind: image) get sharpness only.", len_s: LEN, clips };
 if (args.opt("out", null)) { ensureParent(args.opt("out")); writeFileSync(args.opt("out"), JSON.stringify(report, null, 1)); console.log(`wrote ${args.opt("out")}`); }
 console.log(JSON.stringify(report, null, 2));

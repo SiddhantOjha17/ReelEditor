@@ -9,6 +9,11 @@ import { fileURLToPath } from "node:url";
 export const SKILL_REL = (() => { const abs = resolve(dirname(fileURLToPath(import.meta.url)), "..", ".."); const rel = relative(process.cwd(), abs); return (rel && !rel.startsWith("..") && !isAbsolute(rel) ? rel : abs).split("\\").join("/"); })();
 
 export const VIDEO_EXT = new Set([".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi"]);
+export const IMAGE_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".bmp"]);
+/** Phone photo formats most FFmpeg builds cannot read: reported, never silently skipped. */
+export const UNREADABLE_IMAGE_EXT = new Set([".heic", ".heif"]);
+export const VISUAL_EXT = new Set([...VIDEO_EXT, ...IMAGE_EXT]);
+export const isImage = (file) => IMAGE_EXT.has(extname(String(file)).toLowerCase());
 export const AUDIO_EXT = new Set([".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus"]);
 
 /** Forward-slash form of a path, for printing and for JSON files. */
@@ -92,7 +97,8 @@ export function probeFile(file) {
   const avg = d ? n / d : null, nominal = rd ? rn / rd : null;
   return {
     file: fwd(file),
-    duration_s: Number(j.format.duration),
+    kind: v && IMAGE_EXT.has(extname(String(file)).toLowerCase()) ? "image" : "video",
+    duration_s: IMAGE_EXT.has(extname(String(file)).toLowerCase()) ? 0 : Number(j.format.duration),
     has_video: Boolean(v),
     has_audio: Boolean(a),
     width: swap ? sh : sw,
@@ -120,6 +126,9 @@ export function walkMedia(path, exts = VIDEO_EXT) {
   }
   return out;
 }
+
+/** Photo files in a folder that FFmpeg usually cannot read (HEIC/HEIF), so callers can tell the person to convert them. */
+export function unreadablePhotos(path) { return walkMedia(path, UNREADABLE_IMAGE_EXT).filter((f) => UNREADABLE_IMAGE_EXT.has(extname(f).toLowerCase())); }
 
 export const readJson = (p) => JSON.parse(readFileSync(p, "utf8").replace(/^\uFEFF/, ""));
 

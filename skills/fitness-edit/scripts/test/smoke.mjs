@@ -31,6 +31,11 @@ try {
   const rot = ff(["-display_rotation", "90", "-i", join(root, "work", "land.mp4"), "-c", "copy", join(root, "b-roll", "rotated clip.mp4")]);
   const hasRot = r.status === 0 && rot.status === 0;
 
+  // photos in b-roll: a JPG and a (fake) HEIC
+  r = ff(["-f", "lavfi", "-i", "testsrc2=size=720x1280:rate=1", "-frames:v", "1", join(root, "b-roll", "photo one.jpg")]);
+  ok("generate a photo with a space in its name", r.status === 0, r.stderr);
+  writeFileSync(join(root, "b-roll", "phone photo.heic"), "not really a heic");
+
   // doctor
   r = script("doctor.mjs", ["--json"]);
   ok("doctor runs and reports ffmpeg", r.stdout && json(r).checks.some((c) => c.name === "ffmpeg" && c.ok), r.stderr);
@@ -38,7 +43,7 @@ try {
   // probe-media
   r = script("probe-media.mjs", ["raw", "b-roll"]);
   const probed = r.status === 0 ? json(r) : [];
-  ok("probe-media lists all clips", probed.length === (hasRot ? 3 : 2), r.stderr);
+  ok("probe-media lists all clips", probed.filter((x) => x.kind === "video").length === (hasRot ? 3 : 2), r.stderr);
   if (hasRot) { const p = probed.find((x) => x.file.includes("rotated")); ok("probe-media reads the rotation tag (displayed as portrait)", p && p.orientation === "v" && p.width === 360 && p.height === 640, JSON.stringify(p)); }
 
   // cut-aroll across mixed sizes, fps and a silent take
@@ -94,6 +99,17 @@ try {
   r = script("build-captions.mjs", ["work/bad_spec.json", "work/bad.html"]);
   ok("build-captions rejects chunks that do not match the transcript", r.status !== 0 && /does not match/.test(r.stderr));
 
+  // photos are probed, scanned and previewed; HEIC is reported, not skipped silently
+  r = script("probe-media.mjs", ["b-roll"]);
+  const bp = r.status === 0 ? json(r) : [];
+  ok("probe-media lists a photo as kind image with no duration", bp.some((x) => x.kind === "image" && x.duration_s === 0 && x.width === 720), r.stderr);
+  ok("probe-media reports a HEIC photo it cannot read", bp.some((x) => x.kind === "unreadable" && /HEIC/.test(x.warnings[0])));
+  r = script("analyze-broll.mjs", ["b-roll"]);
+  ok("analyze-broll gives a photo sharpness and no windows", r.status === 0 && json(r).clips.some((c) => c.kind === "image" && c.sharpness > 0 && !c.best_windows), r.stderr);
+  r = script("extract-frames.mjs", ["b-roll", "--out", "work/photoframes"]);
+  ok("extract-frames writes one preview for a photo", r.status === 0 && json(r).some((c) => c.kind === "image" && c.frames.length === 1 && existsSync(join(root, c.frames[0].image))), r.stderr);
+  script("extract-frames.mjs", ["--clean", "--out", "work/photoframes"]);
+
   // extract-frames and its delete guard
   r = script("extract-frames.mjs", ["b-roll", "--out", "work/frames"]);
   ok("extract-frames writes frames", r.status === 0 && existsSync(join(root, "work/frames/index.json")) || !hasRot, r.stderr);
@@ -103,7 +119,7 @@ try {
   ok("extract-frames --clean removes a folder inside work/", r.status === 0 && !existsSync(join(root, "work/frames")), r.stderr);
 
   // analyze-broll, clean-work, init-project
-  if (hasRot) { r = script("analyze-broll.mjs", ["b-roll"]); ok("analyze-broll runs", r.status === 0 && json(r).clips.length === 1, r.stderr); }
+  if (hasRot) { r = script("analyze-broll.mjs", ["b-roll"]); ok("analyze-broll runs", r.status === 0 && json(r).clips.filter((c) => c.kind === "video").length === 1, r.stderr); }
   r = script("clean-work.mjs", []);
   ok("clean-work dry run lists files and deletes nothing", r.status === 0 && existsSync(join(root, "work/out/aroll.mp4")), r.stderr);
   const fresh = mkdtempSync(join(tmpdir(), "fitness-edit-init-"));
