@@ -10,7 +10,7 @@
 
 ## Before proposing
 
-1. **Index once, and again when `sfx/` changes:** `node <SKILL_DIR>/scripts/index-sfx.mjs sfx`. It measures each file and guesses a `kind` from its name: `ui` (tick, click, pluck), `confirm`, `hit`, `whoosh` (sweeps too), `riser`, `accent` (bell, bong). Files it cannot place are listed under `needs_tag`.
+1. **Index once, and again when `sfx/` changes:** `node <SKILL_DIR>/scripts/index-sfx.mjs sfx`. It measures each file and guesses a `kind` from its name: `ui` (tick, click, pop, swipe), `confirm` (ding), `hit` (impacts, bass drop), `whoosh` (sweeps, glitch), `riser`, `accent` (bell, bong, clap), `camera` (shutter), `body` (heartbeat), `timer` (beeps), `foley` (weight clanks, footsteps). Files it cannot place are listed under `needs_tag`.
 2. **You cannot hear audio.** The manifest says what a file is called and how long and loud it is, not how it sounds. Do not claim a sound "fits". Build one audition file for the person and ask them to listen: `node <SKILL_DIR>/scripts/index-sfx.mjs sfx --audition work/sfx_audition.wav` (add `--kind hit` for one group). `work/sfx_audition.txt` lists the start time of each file. Ask them which to avoid or rename, and write their answers into the manifest (`heard: true`, `note`). Do this once per library, not per video.
 
 ## What a good editor adds (and why)
@@ -25,6 +25,11 @@ An effect earns its place only when it marks something **the viewer sees**. Typi
 | A section change with a visible move or punch-in | `whoosh` | Short, quiet, rare. |
 | A build into a reveal ("and the result…") | `riser`, then a `hit` | At most once. |
 | A milestone said out loud ("sub 1:40") | `confirm` | Light touch. |
+| A photo appears as a cutaway | `camera` (shutter) | Only if it reads as "a picture was taken", such as a before photo or a race photo. Skip it for scenery. |
+| A heart-rate card (`168 BPM`) | `body` (heartbeat) | One heartbeat on the card, not a looping bed. |
+| An interval or countdown said out loud ("4 x 800m", "3, 2, 1") | `timer` (beep, then `beep_go`) | Only when the speaker counts or names the set. |
+| A visible lift, drop or weight set down in B-roll (its own audio is muted) | `foley` (clank) | Match the weight: `clank_heavy` for a barbell, `clank_light` for a dumbbell. The effect must land on the visible contact. |
+| A visible footfall in running B-roll | `foley` (footstep) | Only when the foot strikes are clearly visible. Otherwise leave it silent. |
 
 ## Restraint (a balance, not a rule)
 
@@ -32,7 +37,7 @@ An effect earns its place only when it marks something **the viewer sees**. Typi
 - **Never under speech** unless it is quiet and under 0.3 s. Prefer the gaps between phrases.
 - **Same job, same sound:** every stat card uses one `ui` file. Do not rotate through five ticks.
 - **No effect on a cut that already has a strong beat** from music.
-- **Fitness tone:** short, dry and physical. Skip comic, sci-fi or "game" sounds, and nothing that sounds like a notification the viewer's phone could make.
+- **Fitness tone:** short, dry and physical. Skip comic, sci-fi or "game" sounds (`glitch` is the exception, for one stylised cut), and nothing that sounds like a notification the viewer's phone could make.
 - **Level:** effects sit under the voice (default `gain_db` -9, files peak at -3 dBFS). Make a heavy `hit` quieter than a tick would suggest, and say levels are measured, not heard.
 - **Never re-use** the same file twice within 10 s.
 

@@ -2,7 +2,7 @@
 // Makes the few starter sound effects that are original to this repo (whooshes, a riser, a sub hit), in pure Node,
 // so they carry no third-party licence. Deterministic: the same command always writes the same files.
 // Usage: node <SKILL_DIR>/scripts/synth-sfx.mjs [--out sfx]
-// Writes mono 48 kHz 16-bit WAV files, each peaking at -3 dBFS: whoosh_short, whoosh_long, whoosh_down, riser, sub_hit.
+// Writes mono 48 kHz 16-bit WAV files, each peaking at -3 dBFS: whoosh_short, whoosh_long, whoosh_down, riser, sub_hit, whoosh_fast, pop, ding, shutter, bass_drop, heartbeat, beep, beep_go, clap.
 import { join } from "node:path";
 import { parseArgs, writeWav, fwd } from "./lib/common.mjs";
 
@@ -55,6 +55,53 @@ const files = {
       const t = i / SR, f = 38 + 70 * Math.exp(-t * 18); ph += 2 * Math.PI * f / SR;
       y[i] = Math.sin(ph) * Math.exp(-t * 5.5) + noise() * 0.5 * Math.exp(-t * 90);
     }
+    return y;
+  })(),
+  // ---- added later: appended after the originals so they never change ----
+  whoosh_fast: sweep(0.3, 700, 6500, 1.5, bell),
+  pop: (() => {                                                        // short bubble pop: a quick downward pitch glide
+    const n = Math.round(0.14 * SR), y = new Float32Array(n); let ph = 0;
+    for (let i = 0; i < n; i++) { const t = i / SR, f = 320 + 1300 * Math.exp(-t * 70); ph += 2 * Math.PI * f / SR; y[i] = Math.sin(ph) * Math.exp(-t * 32); }
+    return y;
+  })(),
+  ding: (() => {                                                       // bell-like tone from inharmonic partials
+    const n = Math.round(1.1 * SR), y = new Float32Array(n), f0 = 1320, parts = [[1, 1, 4.5], [2.76, 0.45, 7], [5.4, 0.2, 11]];
+    for (let i = 0; i < n; i++) { const t = i / SR; let v = 0; for (const [r, a, d] of parts) v += a * Math.sin(2 * Math.PI * f0 * r * t) * Math.exp(-t * d); y[i] = v * Math.min(1, t / 0.003); }
+    return y;
+  })(),
+  shutter: (() => {                                                    // camera shutter: two short clicks
+    const a = sweep(0.05, 2800, 2800, 1.0, (t) => Math.exp(-t * 7)), b = sweep(0.07, 1500, 1500, 1.0, (t) => Math.exp(-t * 6));
+    const n = Math.round(0.24 * SR), y = new Float32Array(n);
+    a.forEach((v, i) => { y[i] += v; }); b.forEach((v, i) => { y[Math.round(0.085 * SR) + i] += v * 0.8; });
+    return y;
+  })(),
+  bass_drop: (() => {                                                  // long falling sub tone with a soft click
+    const n = Math.round(1.8 * SR), y = new Float32Array(n); let ph = 0;
+    for (let i = 0; i < n; i++) { const t = i / SR, f = 32 + 120 * Math.exp(-t * 2.2); ph += 2 * Math.PI * f / SR; y[i] = Math.tanh(1.6 * Math.sin(ph)) * Math.exp(-t * 1.5) * Math.min(1, t / 0.004); }
+    return y;
+  })(),
+  heartbeat: (() => {                                                  // lub-dub: two low thumps
+    const n = Math.round(0.9 * SR), y = new Float32Array(n);
+    for (const [at, amp] of [[0, 1], [0.3, 0.7]]) {
+      let ph = 0;
+      for (let i = Math.round(at * SR); i < n; i++) { const t = i / SR - at, f = 48 + 40 * Math.exp(-t * 22); ph += 2 * Math.PI * f / SR; y[i] += amp * Math.sin(ph) * Math.exp(-t * 16) * Math.min(1, t / 0.004); }
+    }
+    return y;
+  })(),
+  beep: (() => {                                                       // countdown beep
+    const n = Math.round(0.22 * SR), y = new Float32Array(n);
+    for (let i = 0; i < n; i++) y[i] = Math.sin(2 * Math.PI * 1000 * i / SR);
+    return y;
+  })(),
+  beep_go: (() => {                                                    // the higher, longer "go" beep
+    const n = Math.round(0.55 * SR), y = new Float32Array(n);
+    for (let i = 0; i < n; i++) y[i] = Math.sin(2 * Math.PI * 1500 * i / SR);
+    return y;
+  })(),
+  clap: (() => {                                                       // a few overlapping noise bursts and a short tail
+    const n = Math.round(0.35 * SR), y = new Float32Array(n), tail = sweep(0.35, 1400, 1400, 0.9, (t) => Math.exp(-t * 9));
+    for (let i = 0; i < n; i++) y[i] = tail[i] * 0.5;
+    for (const at of [0, 0.011, 0.024]) { const b = sweep(0.04, 1800, 1800, 0.9, (t) => Math.exp(-t * 6)); b.forEach((v, i) => { y[Math.round(at * SR) + i] += v * 1.3; }); }
     return y;
   })(),
 };

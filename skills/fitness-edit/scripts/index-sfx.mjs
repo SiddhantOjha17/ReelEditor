@@ -4,7 +4,7 @@
 //
 // Usage: node <SKILL_DIR>/scripts/index-sfx.mjs [sfx] [--audition work/sfx_audition.wav] [--kind hit]
 //   Measures per file: duration_s, peak_db (dBFS), peak_at_s (where the loudest sample is, used to land the
-//   effect on the picture), and guesses `kind` from the file name (ui | confirm | hit | whoosh | riser | accent).
+//   effect on the picture), and guesses `kind` from the file name (ui | confirm | hit | whoosh | riser | accent | camera | body | timer | foley).
 //   Re-running keeps what a person set (kind, tags, note, heard) and updates only the measurements.
 //   Files whose kind cannot be told from the name are listed under needs_tag: ask the person to listen and say what they are.
 //   --audition FILE   one WAV with every file in the manifest (or only --kind K), each after a 0.6 s gap, plus FILE.txt
@@ -20,11 +20,19 @@ if (!existsSync(dir)) die(`Not found: ${dir}`);
 const SR = 48000;
 
 const GUESS = [
+  [/(shutter|camera)/i, "camera"],
+  [/heart/i, "body"],
+  [/^(beep|countdown|timer)/i, "timer"],
+  [/^(clank|footstep|foley)/i, "foley"],
+  [/glitch/i, "whoosh"],
+  [/^pop/i, "ui"],
+  [/^ding/i, "confirm"],
+  [/^clap/i, "accent"],
   [/^(ui|tick|click|select|toggle|pluck|open|switch|scroll)/i, "ui"],
   [/^(confirm|success|ding|complete)/i, "confirm"],
   [/(whoosh|swish|swoosh|sweep|swipe)/i, "whoosh"],
   [/(riser|rise|build|swell)/i, "riser"],
-  [/^(hit|impact|punch|thud|slam|boom|drop|sub)/i, "hit"],
+  [/^(hit|impact|punch|thud|slam|boom|drop|sub|bass)/i, "hit"],
   [/^(accent|bell|bong|chime|glass)/i, "accent"],
 ];
 const guess = (name) => (GUESS.find(([re]) => re.test(name)) || [null, null])[1];

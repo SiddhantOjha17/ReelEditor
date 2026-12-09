@@ -24,6 +24,83 @@
    "note": ""
   },
   {
+   "file": "bass_drop.wav",
+   "kind": "hit",
+   "kind_from": "name",
+   "duration_s": 1.8,
+   "peak_db": -3,
+   "peak_at_s": 0.005,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "beep.wav",
+   "kind": "timer",
+   "kind_from": "name",
+   "duration_s": 0.22,
+   "peak_db": -3,
+   "peak_at_s": 0.004,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "beep_go.wav",
+   "kind": "timer",
+   "kind_from": "name",
+   "duration_s": 0.55,
+   "peak_db": -3,
+   "peak_at_s": 0.004,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "clank_heavy.wav",
+   "kind": "foley",
+   "kind_from": "name",
+   "duration_s": 0.36,
+   "peak_db": -3,
+   "peak_at_s": 0.002,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "clank_light.wav",
+   "kind": "foley",
+   "kind_from": "name",
+   "duration_s": 0.25,
+   "peak_db": -3,
+   "peak_at_s": 0,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "clank_medium.wav",
+   "kind": "foley",
+   "kind_from": "name",
+   "duration_s": 0.14,
+   "peak_db": -3,
+   "peak_at_s": 0.001,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "clap.wav",
+   "kind": "accent",
+   "kind_from": "name",
+   "duration_s": 0.35,
+   "peak_db": -3,
+   "peak_at_s": 0.026,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
    "file": "confirm_1.wav",
    "kind": "confirm",
    "kind_from": "name",
@@ -46,12 +123,67 @@
    "note": ""
   },
   {
+   "file": "ding.wav",
+   "kind": "confirm",
+   "kind_from": "name",
+   "duration_s": 1.1,
+   "peak_db": -3,
+   "peak_at_s": 0.008,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
    "file": "drop.wav",
    "kind": "hit",
    "kind_from": "name",
    "duration_s": 0.2,
    "peak_db": -3,
    "peak_at_s": 0,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "footstep_concrete.wav",
+   "kind": "foley",
+   "kind_from": "name",
+   "duration_s": 0.1,
+   "peak_db": -3,
+   "peak_at_s": 0.001,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "footstep_grass.wav",
+   "kind": "foley",
+   "kind_from": "name",
+   "duration_s": 0.67,
+   "peak_db": -3,
+   "peak_at_s": 0.001,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "glitch.wav",
+   "kind": "whoosh",
+   "kind_from": "name",
+   "duration_s": 0.02,
+   "peak_db": -3,
+   "peak_at_s": 0.002,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "heartbeat.wav",
+   "kind": "body",
+   "kind_from": "name",
+   "duration_s": 0.9,
+   "peak_db": -3,
+   "peak_at_s": 0.009,
    "tags": [],
    "heard": false,
    "note": ""
@@ -134,12 +266,34 @@
    "note": ""
   },
   {
+   "file": "pop.wav",
+   "kind": "ui",
+   "kind_from": "name",
+   "duration_s": 0.14,
+   "peak_db": -4.1,
+   "peak_at_s": 0.004,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
    "file": "riser.wav",
    "kind": "riser",
    "kind_from": "name",
    "duration_s": 1.6,
    "peak_db": -3,
    "peak_at_s": 1.467,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "shutter.wav",
+   "kind": "camera",
+   "kind_from": "name",
+   "duration_s": 0.24,
+   "peak_db": -7.1,
+   "peak_at_s": 0.085,
    "tags": [],
    "heard": false,
    "note": ""
@@ -222,6 +376,17 @@
    "note": ""
   },
   {
+   "file": "ui_swipe.wav",
+   "kind": "ui",
+   "kind_from": "name",
+   "duration_s": 1.01,
+   "peak_db": -3,
+   "peak_at_s": 0.65,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
    "file": "ui_tick_1.wav",
    "kind": "ui",
    "kind_from": "name",
@@ -261,6 +426,17 @@
    "duration_s": 0.7,
    "peak_db": -3,
    "peak_at_s": 0.246,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
+   "file": "whoosh_fast.wav",
+   "kind": "whoosh",
+   "kind_from": "name",
+   "duration_s": 0.3,
+   "peak_db": -3,
+   "peak_at_s": 0.186,
    "tags": [],
    "heard": false,
    "note": ""
