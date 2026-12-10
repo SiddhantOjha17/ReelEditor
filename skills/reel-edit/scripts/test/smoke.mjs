@@ -15,6 +15,8 @@ const ok = (name, cond, extra = "") => { if (cond) { passed++; console.log(`ok  
 const ff = (a) => spawnSync("ffmpeg", ["-v", "error", "-nostdin", "-y", ...a], { encoding: "utf8" });
 const script = (name, args, cwd = root) => spawnSync(process.execPath, [join(SCRIPTS, name), ...args], { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 const json = (r) => JSON.parse(r.stdout);
+// container duration in seconds
+const probe = (file) => Number(JSON.parse(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "json", file], { encoding: "utf8" }).stdout).format.duration);
 
 try {
   for (const d of ["raw", "b-roll", "music", "work"]) mkdirSync(join(root, d), { recursive: true });
@@ -244,6 +246,87 @@ try {
   ok("init-project copies the starter sound effects and their index", existsSync(join(fresh, "sfx", "manifest.json")) && existsSync(join(fresh, "sfx", "SOURCES.md")) && existsSync(join(fresh, "sfx", "hit_punch_medium.wav")));
   ok("init-project never overwrites an existing rules file", readFileSync(join(fresh, "editing-rules.md"), "utf8") === "mine");
   rmSync(fresh, { recursive: true, force: true });
+
+  // music-led mode: beat grid -> cut-to-beats -> apply-look -> mix-music, on a synthetic 120 bpm click track
+  const ml = mkdtempSync(join(tmpdir(), "reel-edit-musicled-"));
+  for (const d of ["b-roll", "music", "work"]) mkdirSync(join(ml, d), { recursive: true });
+  const mlr = (name, a) => script(name, a, ml);
+  r = ff(["-f", "lavfi", "-i", "aevalsrc='0.8*sin(2*PI*1000*t)*exp(-60*mod(t,0.5))':s=44100:d=30", "-c:a", "libmp3lame", join(ml, "music", "click.mp3")]);
+  ok("generate a 120 bpm click track", r.status === 0, r.stderr);
+  ff(["-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=8", "-pix_fmt", "yuv420p", join(ml, "b-roll", "a.mp4")]);
+  ff(["-f", "lavfi", "-i", "testsrc2=size=360x640:rate=60:duration=6", "-pix_fmt", "yuv420p", join(ml, "b-roll", "b60.mp4")]);
+  ff(["-f", "lavfi", "-i", "smptebars=size=720x1280:rate=30:duration=5", "-pix_fmt", "yuv420p", join(ml, "b-roll", "c.mp4")]);
+  ff(["-f", "lavfi", "-i", "testsrc2=size=720x1280:rate=1", "-frames:v", "1", join(ml, "b-roll", "p.jpg")]);
+  r = mlr("beat-grid.mjs", ["music/click.mp3", "--from", "0", "--to", "28", "--skip", "0", "--film-length", "20", "--out", "work/grid.json"]);
+  const grid = existsSync(join(ml, "work", "grid.json")) ? JSON.parse(readFileSync(join(ml, "work", "grid.json"), "utf8")) : null;
+  ok("beat-grid finds 120 bpm on the click track", grid && grid.grid && Math.abs(grid.grid.bpm - 120) < 0.5 && grid.grid.max_abs_drift_ms <= 20, r.stderr);
+  const mplan = { grid: "work/grid.json", rhythm: "build", size: "540x960", clips: [
+    { file: "b-roll/a.mp4", start: 0.5, chapter: "arrive" },
+    { file: "b-roll/b60.mp4", start: 0.2, beats: 4, speed: 0.5 },
+    { file: "b-roll/p.jpg", beats: 2 },
+    { file: "b-roll/c.mp4", start: 1, beats: 4, ramp: { to: 0.35, from_frac: 0.5, steps: 5 } },
+    { file: "b-roll/a.mp4", start: 4 },
+    { file: "b-roll/b60.mp4", start: 3 },
+  ] };
+  writeFileSync(join(ml, "work", "plan.json"), JSON.stringify(mplan));
+  r = mlr("cut-to-beats.mjs", ["work/plan.json", "work/montage.mp4"]);
+  ok("cut-to-beats renders a montage", r.status === 0 && existsSync(join(ml, "work", "montage.mp4")), r.stderr);
+  const tl = existsSync(join(ml, "work", "montage.timeline.json")) ? JSON.parse(readFileSync(join(ml, "work", "montage.timeline.json"), "utf8")) : null;
+  ok("cut-to-beats: rhythm 'build' gives 4,4,2,2,2,1 beats and each cut lands on a beat time", tl && tl.segments.map((s) => s.beats).join() === "4,4,2,4,2,1" && tl.segments.every((s) => Math.abs(s.out_start - grid.grid.film_beats_s[s.beat_start]) <= 1 / 60 + 1e-6), JSON.stringify(tl && tl.segments.map((s) => [s.beats, s.out_start])));
+  r = spawnSync("ffprobe", ["-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames,width,height:stream_tags=:format=duration", "-of", "json", join(ml, "work", "montage.mp4")], { encoding: "utf8" });
+  const mv = JSON.parse(r.stdout).streams[0];
+  ok("cut-to-beats: exactly the frame count of the beat grid (no drift), one frame size, no audio", Number(mv.nb_read_frames) === Math.round(grid.grid.film_beats_s[17] * 30) && mv.width === 540 && mv.height === 960 && !JSON.parse(spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type", "-of", "json", join(ml, "work", "montage.mp4")], { encoding: "utf8" }).stdout).streams.some((s) => s.codec_type === "audio"), JSON.stringify(mv));
+  ok("cut-to-beats warns about slow motion from a 30 fps source and reports bar alignment", /slowed to 0.35x from a 30 fps source/.test(r.stdout + (mlr("cut-to-beats.mjs", ["work/plan.json", "work/m2.mp4", "--no-render"]).stdout)));
+  r = mlr("cut-to-beats.mjs", ["work/plan.json", "work/m3.mp4", "--no-render"]);
+  ok("cut-to-beats --no-render plans without rendering", r.status === 0 && !existsSync(join(ml, "work", "m3.mp4")) && existsSync(join(ml, "work", "m3.timeline.json")), r.stderr);
+  ok("cut-to-beats prints where to start the music", /start the track at \d/.test(r.stdout));
+  const withClip = (patch) => { const p = JSON.parse(JSON.stringify(mplan)); patch(p); writeFileSync(join(ml, "work", "p_bad.json"), JSON.stringify(p)); return mlr("cut-to-beats.mjs", ["work/p_bad.json", "work/bad.mp4", "--no-render"]); };
+  r = withClip((p) => { p.clips[0].start = 7.5; p.clips[0].beats = 4; });
+  ok("cut-to-beats stops when a clip has too little footage and says how many beats fit", r.status !== 0 && /needs 2 s of footage from 7.5 s/.test(r.stderr) && /beat\(s\) fit/.test(r.stderr), r.stderr);
+  r = withClip((p) => { p.rhythm = "nonsense"; delete p.clips[1].beats; });
+  ok("cut-to-beats rejects an unknown rhythm and names the valid ones", r.status !== 0 && /steady/.test(r.stderr) && /breathe/.test(r.stderr), r.stderr);
+  r = withClip((p) => { p.clips = Array.from({ length: 40 }, () => ({ file: "b-roll/a.mp4", beats: 4 })); });
+  ok("cut-to-beats stops when the plan is longer than the music grid", r.status !== 0 && /grid has \d+ beats/.test(r.stderr), r.stderr);
+  r = withClip((p) => { delete p.grid; });
+  ok("cut-to-beats needs a grid or a bpm", r.status !== 0 && /either 'grid'/.test(r.stderr), r.stderr);
+  r = withClip((p) => { delete p.grid; p.bpm = 100; });
+  ok("cut-to-beats with an assumed bpm says it is assumed", r.status === 0 && /ASSUMED/.test(r.stdout), r.stdout + r.stderr);
+  r = withClip((p) => { p.clips[2].file = "b-roll/missing.jpg"; });
+  ok("cut-to-beats names a missing source file", r.status !== 0 && /not found: b-roll\/missing.jpg/.test(r.stderr), r.stderr);
+
+  // apply-look: warm look moves red up and blue down; strength 0 changes nothing; bad input is refused
+  ff(["-f", "lavfi", "-i", "color=c=0x808080:s=64x64:r=30:d=1", "-pix_fmt", "yuv420p", join(ml, "work", "gray.mp4")]);
+  const meanRgb = (file) => { const rr = spawnSync("ffmpeg", ["-v", "error", "-nostdin", "-i", file, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 1 << 24 }); const b = rr.stdout; let R = 0, G = 0, B = 0; const n = b.length / 3; for (let i = 0; i < b.length; i += 3) { R += b[i]; G += b[i + 1]; B += b[i + 2]; } return { R: R / n, G: G / n, B: B / n }; };
+  r = mlr("apply-look.mjs", ["work/gray.mp4", "work/warm.mp4", "--look", "film-warm"]);
+  const warm = meanRgb(join(ml, "work", "warm.mp4"));
+  ok("apply-look film-warm makes grey warmer (red up, blue down)", r.status === 0 && warm.R > warm.B + 8, JSON.stringify(warm) + r.stderr);
+  r = mlr("apply-look.mjs", ["work/gray.mp4", "work/cool.mp4", "--look", "moody"]);
+  const moody = meanRgb(join(ml, "work", "cool.mp4"));
+  ok("apply-look moody darkens and cools", r.status === 0 && moody.R < 125 && moody.B > moody.R - 20 && moody.R < warm.R, JSON.stringify(moody));
+  r = mlr("apply-look.mjs", ["work/gray.mp4", "work/zero.mp4", "--look", "film-warm", "--strength", "0"]);
+  const zero = meanRgb(join(ml, "work", "zero.mp4"));
+  ok("apply-look --strength 0 leaves the picture unchanged", r.status === 0 && Math.abs(zero.R - 128) <= 2 && Math.abs(zero.B - 128) <= 2, JSON.stringify(zero));
+  r = mlr("apply-look.mjs", ["work/gray.mp4", "work/half.mp4", "--look", "film-warm", "--strength", "0.5"]);
+  const half = meanRgb(join(ml, "work", "half.mp4"));
+  ok("apply-look --strength 0.5 lands between the original and the full look", r.status === 0 && half.R > 128 && half.R < warm.R && half.B < 128 && half.B > warm.B, JSON.stringify(half));
+  r = mlr("apply-look.mjs", ["work/montage.mp4", "work/graded.mp4", "--look", "golden", "--grain", "8", "--vignette", "0.5", "--draft"]);
+  ok("apply-look keeps the montage length with grain and vignette", r.status === 0 && Math.abs(probe(join(ml, "work", "graded.mp4")) - probe(join(ml, "work", "montage.mp4"))) < 0.05, r.stderr);
+  r = mlr("apply-look.mjs", ["work/gray.mp4", "work/x.mp4", "--look", "nope"]);
+  ok("apply-look rejects an unknown look and lists the valid ones", r.status !== 0 && /film-warm/.test(r.stderr) && /golden/.test(r.stderr), r.stderr);
+  r = mlr("apply-look.mjs", ["work/gray.mp4", "work/x.mp4", "--look", "moody", "--grain", "99"]);
+  ok("apply-look rejects an out-of-range grain", r.status !== 0 && /--grain must be between/.test(r.stderr), r.stderr);
+  r = mlr("apply-look.mjs", ["--list"]);
+  ok("apply-look --list prints the looks", r.status === 0 && /^film-warm\t/m.test(r.stdout) && /^none\t/m.test(r.stdout));
+
+  // mix-music: the track is the soundtrack; picture copied; effects placed; honest about an unreachable loudness target
+  writeFileSync(join(ml, "work", "sfx.json"), JSON.stringify([{ file: join(SCRIPTS, "..", "assets", "sfx", "hit_punch_medium.wav"), at: 2, gain_db: -9 }]));
+  r = mlr("mix-music.mjs", ["work/graded.mp4", "work/final.mp4", "--music", "music/click.mp3", "--music-start", String(grid ? grid.grid.skip_file_seconds : 0), "--sfx", "work/sfx.json"]);
+  const mres = r.status === 0 ? json(r) : null;
+  ok("mix-music writes audio + the untouched picture and reports loudness", mres && mres.sfx === 1 && Number.isFinite(mres.output_lufs) && mres.true_peak_dbfs <= -1.4 && Math.abs(probe(join(ml, "work", "final.mp4")) - probe(join(ml, "work", "graded.mp4"))) < 0.05, r.stderr + r.stdout);
+  ok("mix-music warns when a peaky track cannot reach the loudness target", mres && /too peaky/.test(mres.warning || ""), JSON.stringify(mres));
+  r = mlr("mix-music.mjs", ["work/graded.mp4", "work/x.mp4", "--music", "music/click.mp3", "--music-start", "25"]);
+  ok("mix-music stops when the track runs out", r.status !== 0 && /track runs out/.test(r.stderr), r.stderr);
+  rmSync(ml, { recursive: true, force: true });
 
   // packs: the fitness pack must reproduce the generic templates byte for byte (no output change for existing users)
   const ASSETS = join(SCRIPTS, "..", "assets");

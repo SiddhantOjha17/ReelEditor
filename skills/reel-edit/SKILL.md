@@ -9,6 +9,11 @@ A repeatable pipeline for short vertical videos: usually a person talking to cam
 
 **Niche packs.** What differs between kinds of reel (fitness, travel, GRWM, recipes...) lives in a pack under `packs/<name>/` (see `packs/README.md`): default rules, styleguide, caption preset, overlay card types, pace and B-roll vocabulary. A project picks one with `init-project.mjs --pack <name>`, which records it in `docs/pack.json`. If `docs/pack.json` exists, read it with the rules; a project with none behaves exactly as before (the generic templates). Today only the `fitness` pack ships; wherever this skill or its references mention workout cards, running or gym examples, they are that pack's examples, and another pack replaces them with its own `card_types` and `card_triggers`.
 
+**Reel mode** says how footage is cut. Read it from the rules' `Reel mode:` line if there is one, else from `docs/pack.json` (`mode`), else it is `talking-head`:
+- `talking-head`: the pipeline below, unchanged (cut a person's speech, cover it with B-roll).
+- `music-led`: no talking head. The track is the spine and clips are laid on its beat grid: **read `references/music-led.md` instead of Stage 1 and the cutting part of Stage 2** (`beat-grid.mjs`, `cut-to-beats.mjs`, `apply-look.mjs`, `mix-music.mjs`). Captions, cards, retention checks and QC still apply.
+- `voiceover`: a spoken track over B-roll. Stage 1 cleans the voice as usual; Stage 2 covers 100% of the picture with B-roll (no face stretches), so every cut is a cutaway.
+
 **Load `/hyperframes` first.** It holds the render contract (clips, timelines, fonts, `check`, `snapshot`, `render`). This skill decides *what* to build and *when to stop*; that skill decides *how the composition is written*. Cutting, probing, audio and checks use FFmpeg through the Node scripts below.
 
 ## 1. Cross-platform rules (Windows and Mac): follow all of them
@@ -71,6 +76,9 @@ Read `editing-rules.md` first, and `docs/styleguide.md` if present. **The person
 | `analyze-broll.mjs <b-roll>` | Sharpness, shake and best stretches per clip |
 | `extract-frames.mjs <folder>` / `--clean` | B-roll frames and contact sheets; `--clean` only inside `work/` |
 | `beat-grid.mjs <music file>` | Where the track has a steady, non-drifting beat; says when there is none |
+| `cut-to-beats.mjs <plan.json> <out.mp4>` | Music-led: lay clips and photos on the beat grid (rhythm presets, slow motion, speed ramps) and render the muted montage |
+| `apply-look.mjs <in> <out> --look <name>` | Colour look (film-warm, clean-bright, moody, mono-soft, golden) with strength, grain, vignette; FFmpeg built-ins only |
+| `mix-music.mjs <picture> <out> --music <file>` | Music-led audio: the track as the soundtrack, optional effects, loudness and limiter (no voice needed) |
 | `build-captions.mjs <spec.json> <out.html>` | Captions composition from words, chunks and a style preset |
 | `build-overlays.mjs <spec.json> <out.html>` | Overlay cards (stat, location stamp, timestamp, step, price, rating, timer...) from a spec and a theme (`references/overlays.md`) |
 | `mix-audio.mjs <picture> <out> --voice <file>` | Voice chain, real ducking, loudness; no-music variant; audio-only auditions |
