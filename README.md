@@ -1,8 +1,8 @@
 # ReelEditor
 
-A [Claude Code](https://claude.com/claude-code) skill that edits fitness talking-head footage (running, gym, yoga, nutrition) into a finished vertical reel. It works in three stages and stops for your approval after each one, so nothing is cut, placed or rendered behind your back. It runs the same on **Windows and Mac**.
+A [Claude Code](https://claude.com/claude-code) skill that edits raw phone footage into a finished vertical reel. Niche **packs** tune it for a kind of reel; the `fitness` pack (running, gym, yoga, nutrition) ships today, and travel, GRWM and more are in progress. It works in three stages and stops for your approval after each one, so nothing is cut, placed or rendered behind your back. It runs the same on **Windows and Mac**.
 
-This repository holds one skill, [`fitness-edit`](skills/fitness-edit), laid out like the other public skill repositories (`skills/<name>/SKILL.md`, a `.claude-plugin/` manifest, CI under `.github/`).
+This repository holds the [`reel-edit`](skills/reel-edit) skill (formerly `fitness-edit`, which remains as a thin alias), laid out like the other public skill repositories (`skills/<name>/SKILL.md`, a `.claude-plugin/` manifest, CI under `.github/`).
 
 ## What it does
 
@@ -47,7 +47,7 @@ npx skills add SiddhantOjha17/ReelEditor
 
 **By hand** (works for any project)
 
-Copy `skills/fitness-edit/` into your project as `.claude/skills/fitness-edit/` (or into `~/.claude/skills/fitness-edit/` for every project).
+Copy `skills/reel-edit/` into your project as `.claude/skills/reel-edit/` (or into `~/.claude/skills/reel-edit/` for every project).
 
 ## First use
 
@@ -69,7 +69,7 @@ editing-rules.md   your rules (written for you on first run)
 
 **Photos work as B-roll too.** Put JPG, PNG or WebP files in `b-roll/` next to the clips, or in `raw/` if that is where you dropped them: a photo in `raw/` is never cut or transcribed, it is just picked up as a B-roll still. They are indexed, matched by meaning and held 1.5 to 3 s with a slow zoom. iPhone HEIC photos must be exported as JPG first, and the skill tells you if it finds one.
 
-**Sound effects.** A starter set of 42 short effects (ticks, pops, dings, hits, whooshes, risers, a camera shutter, weight clanks, a heartbeat, countdown beeps) is copied into `sfx/` when you set up a project, and you can add your own files. At the B-roll stop the agent may propose a few effects on moments you can see, such as a stat card appearing or a title landing, and adds only the ones you approve. It aims for few, not many. It cannot hear audio, so run the audition once (`index-sfx.mjs --audition`) and tell it which sounds to avoid. Switch it off with `Sound effects: none` in `editing-rules.md`. The starter files are CC0 (Kenney) or MIT; see `skills/fitness-edit/assets/sfx/SOURCES.md`.
+**Sound effects.** A starter set of 42 short effects (ticks, pops, dings, hits, whooshes, risers, a camera shutter, weight clanks, a heartbeat, countdown beeps) is copied into `sfx/` when you set up a project, and you can add your own files. At the B-roll stop the agent may propose a few effects on moments you can see, such as a stat card appearing or a title landing, and adds only the ones you approve. It aims for few, not many. It cannot hear audio, so run the audition once (`index-sfx.mjs --audition`) and tell it which sounds to avoid. Switch it off with `Sound effects: none` in `editing-rules.md`. The starter files are CC0 (Kenney) or MIT; see `skills/reel-edit/assets/sfx/SOURCES.md`.
 
 Phone and messaging-app footage is fine, but the skill will tell you when a source is low resolution (a 576 px wide clip is soft at 1080x1920) or re-compressed, and offers the original files, an upscale, or a smaller export.
 
@@ -81,7 +81,7 @@ Your own files (`editing-rules.md`, `docs/styleguide.md`, `raw/`, `b-roll/`, `ex
 |---|---|
 | `git clone` + `--plugin-dir` | `git pull` inside the cloned `ReelEditor` folder, then restart Claude Code |
 | `npx skills add` | `npx skills update`, or run `npx skills add SiddhantOjha17/ReelEditor` again |
-| Copied the folder by hand | Download the repo again and replace `.claude/skills/fitness-edit/` with the new `skills/fitness-edit/` |
+| Copied the folder by hand | Download the repo again and replace `.claude/skills/reel-edit/` with the new `skills/reel-edit/` |
 | `claude plugin marketplace add` (earlier README) | That route was removed. Run `claude plugin marketplace remove reel-editor`, then use one of the options above |
 
 New versions are listed in `.claude-plugin/plugin.json` (`version`). Your existing `editing-rules.md` keeps working after an update. New settings, such as photo B-roll, use the skill default until you add the line, or ask Claude to *"update my editing rules"*.
@@ -91,25 +91,26 @@ New versions are listed in `.claude-plugin/plugin.json` (`version`). Your existi
 ```
 .claude-plugin/        plugin.json
 .github/workflows/     smoke tests on Windows, macOS and Linux
-skills/fitness-edit/
+skills/reel-edit/
   SKILL.md             entry point: rules, precedence, the three stops
   references/          stage 1 to 3, B-roll indexing, music, onboarding, pitfalls
   scripts/             Node scripts, and scripts/test/smoke.mjs
   assets/              editing-rules.template.md, styleguide.template.md
+  packs/               one folder per niche (pack.json, default rules and styleguide); see packs/README.md
   evals/evals.json     prompts for checking the skill
 ```
 
 ## Tests
 
 ```bash
-node skills/fitness-edit/scripts/test/smoke.mjs
+node skills/reel-edit/scripts/test/smoke.mjs
 ```
 
 It generates its own clips with FFmpeg (including a file name with spaces and parentheses, a rotated clip and a clip with no audio) and runs every script. The workflow in `.github/workflows/smoke.yml` runs it on Windows, macOS and Linux for every push. Windows is verified by that workflow, not by hand.
 
 ## Status
 
-- Version 0.3.1. The smoke tests pass in CI on Windows, macOS and Linux. They check the scripts, not whether Claude follows the skill on each system.
+- Version 0.4.0 (work in progress on `feature/reel-edit-multi-niche`). The smoke tests pass in CI on Windows, macOS and Linux. They check the scripts, not whether Claude follows the skill on each system.
 - Tested with English speech. Other languages are supported through the transcription settings, but untested.
 - Mixing needs an FFmpeg recent enough for `amix normalize=0`; `doctor.mjs` tests for it directly.
 - Licensed under the MIT License (see `LICENSE`).

@@ -11,7 +11,7 @@ A short walkthrough from install to a finished reel.
 3. Install this skill, by one of:
    - `git clone https://github.com/SiddhantOjha17/ReelEditor.git`, then start Claude Code with `claude --plugin-dir ./ReelEditor`
    - `npx skills add SiddhantOjha17/ReelEditor`
-   - copy `skills/fitness-edit/` into your project as `.claude/skills/fitness-edit/`
+   - copy `skills/reel-edit/` into your project as `.claude/skills/reel-edit/`
 
 ## 2. Set up a project
 
@@ -23,7 +23,7 @@ b-roll/     cutaway clips
 music/      optional track
 ```
 
-Then ask: *"Set up this project for fitness-edit."* Claude runs the preflight check (`doctor.mjs`) and creates the folders (`init-project.mjs`). On a first run it also asks a few questions about your style (captions, pace, music, overlays) and fills in `editing-rules.md` and `docs/styleguide.md` from generic templates.
+Then ask: *"Set up this project for reel-edit."* Claude runs the preflight check (`doctor.mjs`) and creates the folders (`init-project.mjs`). On a first run it also asks a few questions about your style (captions, pace, music, overlays) and fills in `editing-rules.md` and `docs/styleguide.md` from generic templates.
 
 ### Change your rules or style any time
 
@@ -64,7 +64,7 @@ Your own files (`editing-rules.md`, `docs/styleguide.md`, `raw/`, `b-roll/`, `ex
 |---|---|
 | `git clone` + `--plugin-dir` | `git pull` inside the cloned `ReelEditor` folder, then restart Claude Code |
 | `npx skills add` | `npx skills update`, or run `npx skills add SiddhantOjha17/ReelEditor` again |
-| Copied the folder by hand | Download the repo again and replace `.claude/skills/fitness-edit/` with the new `skills/fitness-edit/` |
+| Copied the folder by hand | Download the repo again and replace `.claude/skills/reel-edit/` with the new `skills/reel-edit/` |
 | `claude plugin marketplace add` (earlier README) | That route was removed. Run `claude plugin marketplace remove reel-editor`, then use one of the options above |
 
 New versions are listed in `.claude-plugin/plugin.json` (`version`). Your existing `editing-rules.md` keeps working after an update. New settings, such as photo B-roll, use the skill default until you add the line, or ask Claude to *"update my editing rules"*.
@@ -72,5 +72,5 @@ New versions are listed in `.claude-plugin/plugin.json` (`version`). Your existi
 ## 6. If something fails
 
 - Run `node <skill folder>/scripts/doctor.mjs`. It lists what is missing and how to install it.
-- Check the skill's own tests: `node skills/fitness-edit/scripts/test/smoke.mjs`
-- Known traps are in `skills/fitness-edit/references/pitfalls.md`.
+- Check the skill's own tests: `node skills/reel-edit/scripts/test/smoke.mjs`
+- Known traps are in `skills/reel-edit/references/pitfalls.md`.

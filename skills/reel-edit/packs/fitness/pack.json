@@ -1,0 +1,13 @@
+{
+  "name": "fitness",
+  "title": "Fitness",
+  "description": "Running, gym, yoga and nutrition talking-head reels with workout stat cards.",
+  "mode": "talking-head",
+  "caption_preset": "clean",
+  "card_types": ["stat"],
+  "card_triggers": ["distance", "pace", "heart rate", "sets x reps", "weight", "calories", "target time"],
+  "pace": "balanced",
+  "sfx_tags": ["hit", "whoosh", "riser", "tick", "ding", "clank", "shutter"],
+  "broll_vocab": ["stride", "lift", "stretch", "warm-up", "track", "gym floor", "meal prep"],
+  "beat_bpm_range": [70, 180]
+}

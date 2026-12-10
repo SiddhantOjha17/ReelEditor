@@ -15,5 +15,5 @@ node_modules/
 *.mp3
 .claude/settings.local.json
 # the starter sound effects ship with the skill
-!skills/fitness-edit/assets/sfx/
-!skills/fitness-edit/assets/sfx/*.wav
+!skills/reel-edit/assets/sfx/
+!skills/reel-edit/assets/sfx/*.wav

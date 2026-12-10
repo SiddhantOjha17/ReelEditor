@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Preflight: checks the tools the fitness-edit pipeline needs and prints install hints for Windows and Mac.
+// Preflight: checks the tools the reel-edit pipeline needs and prints install hints for Windows and Mac.
 // Usage (from the project root): node <SKILL_DIR>/scripts/doctor.mjs [--json]
 // Exit code 0 when every REQUIRED check passes, 1 otherwise. Never installs anything.
 import { existsSync, statfsSync } from "node:fs";
@@ -44,7 +44,7 @@ add("npx", nv.status === 0, nv.status === 0 ? String(nv.stdout).trim() : "not fo
 // The hyperframes skill (the render engine) can be installed per project, globally, or as a plugin next to this skill.
 const hfCandidates = [".claude/skills/hyperframes", ".agents/skills/hyperframes", join(homedir(), ".claude", "skills", "hyperframes"), join(SKILL_REL, "..", "hyperframes")];
 const hfFound = hfCandidates.find((d) => existsSync(join(d, "SKILL.md")));
-add("hyperframes skill present", Boolean(hfFound), hfFound ? hfFound.split("\\").join("/") : "not found in the usual places", "Install it: npx skills add heygen-com/hyperframes (fitness-edit renders with it; cutting, mixing and QC work without it)", false);
+add("hyperframes skill present", Boolean(hfFound), hfFound ? hfFound.split("\\").join("/") : "not found in the usual places", "Install it: npx skills add heygen-com/hyperframes (reel-edit renders with it; cutting, mixing and QC work without it)", false);
 add("studio/ project", existsSync("studio/index.html"), "studio/index.html", "Created in Stage 2: npx hyperframes init studio --example blank --resolution portrait --non-interactive --skip-skills --skip-transcribe", false);
 
 // Disk
@@ -63,7 +63,7 @@ add("editing-rules.md", existsSync("editing-rules.md"), "project rules", "Missin
 const failedRequired = checks.filter((c) => c.required && !c.ok);
 if (args.has("json")) console.log(JSON.stringify({ ok: failedRequired.length === 0, platform: process.platform, checks }, null, 2));
 else {
-  console.log(`fitness-edit doctor (${process.platform})`);
+  console.log(`reel-edit doctor (${process.platform})`);
   for (const c of checks) {
     const mark = c.ok ? "ok  " : c.required ? "FAIL" : "note";
     console.log(`${mark}  ${c.name}: ${c.detail}`);

@@ -1,4 +1,4 @@
-// Shared helpers for the fitness-edit scripts. Node built-ins only; no shell syntax, so the same code
+// Shared helpers for the reel-edit scripts. Node built-ins only; no shell syntax, so the same code
 // runs on Windows (PowerShell, cmd) and macOS/Linux.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, readdirSync, writeFileSync } from "node:fs";
@@ -142,6 +142,25 @@ export function writeWav(file, samples, sr = 48000) {
 export function unreadablePhotos(path) { return walkMedia(path, UNREADABLE_IMAGE_EXT).filter((f) => UNREADABLE_IMAGE_EXT.has(extname(f).toLowerCase())); }
 
 export const readJson = (p) => JSON.parse(readFileSync(p, "utf8").replace(/^\uFEFF/, ""));
+
+/** The niche packs shipped with this skill (see packs/README.md). */
+export const PACKS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "packs");
+
+/** Names of the available packs: every folder under packs/ that holds a pack.json. */
+export function listPacks() {
+  if (!existsSync(PACKS_DIR)) return [];
+  return readdirSync(PACKS_DIR).sort().filter((n) => existsSync(join(PACKS_DIR, n, "pack.json")));
+}
+
+/** Load a pack by name: its pack.json plus `dir` (its folder). Dies with the list of valid names if it does not exist. */
+export function loadPack(name) {
+  // the name becomes a path segment, so only plain names are accepted (no "..", no separators)
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(String(name)) || !listPacks().includes(name)) {
+    die(`Unknown pack "${name}". Available: ${listPacks().join(", ") || "none"}`);
+  }
+  const dir = join(PACKS_DIR, name);
+  return { ...readJson(join(dir, "pack.json")), dir };
+}
 
 export function ensureDir(p) { mkdirSync(p, { recursive: true }); }
 export function ensureParent(file) { ensureDir(dirname(file)); }

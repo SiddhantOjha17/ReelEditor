@@ -1,5 +1,5 @@
 {
-  "skill_name": "fitness-edit",
+  "skill_name": "reel-edit",
   "note": "Prompts for checking the skill with the skill-creator workflow (baseline without the skill vs with it). Run once (with-skill and without-skill subagents on isolated fixtures, one machine). The runs exposed three defects that are fixed in 0.1.0 (invented approvals in state.json, a rules file written for a non-edit task, a hard FAIL on the visual-gap check without a timeline). Not re-run after those fixes.",
   "evals": [
     {

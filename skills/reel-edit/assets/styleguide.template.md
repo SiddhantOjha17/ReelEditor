@@ -1,6 +1,6 @@
 # Style guide
 
-This is the project's look and feel. The `fitness-edit` skill reads it after `editing-rules.md`. A direct instruction in chat and `editing-rules.md` win over anything here.
+This is the project's look and feel. The `reel-edit` skill reads it after `editing-rules.md`. A direct instruction in chat and `editing-rules.md` win over anything here.
 A fresh project starts with the generic defaults below. To make it yours, either pick a look from a style board, or put reference videos in `references/` and ask the agent to build this guide from them.
 
 ## A. What this project chose (wins over the observations in part B)

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Smoke tests for the fitness-edit scripts. Generates tiny synthetic clips with FFmpeg (no footage needed), runs every
+// Smoke tests for the reel-edit scripts. Generates tiny synthetic clips with FFmpeg (no footage needed), runs every
 // script in a throw-away project folder and checks the results. Used by CI on Windows and macOS.
 // Usage: node <SKILL_DIR>/scripts/test/smoke.mjs
 import { spawnSync } from "node:child_process";
@@ -9,7 +9,7 @@ import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SCRIPTS = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const root = mkdtempSync(join(tmpdir(), "fitness-edit-smoke-"));
+const root = mkdtempSync(join(tmpdir(), "reel-edit-smoke-"));
 let passed = 0, failed = 0;
 const ok = (name, cond, extra = "") => { if (cond) { passed++; console.log(`ok    ${name}`); } else { failed++; console.log(`FAIL  ${name} ${extra}`); } };
 const ff = (a) => spawnSync("ffmpeg", ["-v", "error", "-nostdin", "-y", ...a], { encoding: "utf8" });
@@ -151,7 +151,7 @@ try {
   if (hasRot) { r = script("analyze-broll.mjs", ["b-roll"]); ok("analyze-broll runs", r.status === 0 && json(r).clips.filter((c) => c.kind === "video").length === 1, r.stderr); }
   r = script("clean-work.mjs", []);
   ok("clean-work dry run lists files and deletes nothing", r.status === 0 && existsSync(join(root, "work/out/aroll.mp4")), r.stderr);
-  const fresh = mkdtempSync(join(tmpdir(), "fitness-edit-init-"));
+  const fresh = mkdtempSync(join(tmpdir(), "reel-edit-init-"));
   r = script("init-project.mjs", [], fresh);
   ok("init-project scaffolds folders and the rules file", r.status === 0 && existsSync(join(fresh, "raw")) && existsSync(join(fresh, "editing-rules.md")) && existsSync(join(fresh, ".gitignore")) && existsSync(join(fresh, "docs", "styleguide.md")), r.stderr);
   writeFileSync(join(fresh, "editing-rules.md"), "mine");
@@ -159,6 +159,23 @@ try {
   ok("init-project copies the starter sound effects and their index", existsSync(join(fresh, "sfx", "manifest.json")) && existsSync(join(fresh, "sfx", "SOURCES.md")) && existsSync(join(fresh, "sfx", "hit_punch_medium.wav")));
   ok("init-project never overwrites an existing rules file", readFileSync(join(fresh, "editing-rules.md"), "utf8") === "mine");
   rmSync(fresh, { recursive: true, force: true });
+
+  // packs: the fitness pack must reproduce the generic templates byte for byte (no output change for existing users)
+  const ASSETS = join(SCRIPTS, "..", "assets");
+  const withPack = mkdtempSync(join(tmpdir(), "reel-edit-pack-"));
+  r = script("init-project.mjs", ["--list-packs"], withPack);
+  ok("init-project --list-packs lists the fitness pack and creates nothing", r.status === 0 && /^fitness\t/m.test(r.stdout) && !existsSync(join(withPack, "raw")), r.stderr);
+  r = script("init-project.mjs", ["--pack", "fitness", "--no-sfx"], withPack);
+  ok("init-project --pack fitness scaffolds the project and records the pack", r.status === 0 && existsSync(join(withPack, "docs", "pack.json")) && JSON.parse(readFileSync(join(withPack, "docs", "pack.json"), "utf8")).name === "fitness", r.stderr);
+  ok("fitness pack rules are identical to the generic rules template", existsSync(join(withPack, "editing-rules.md")) && readFileSync(join(withPack, "editing-rules.md"), "utf8") === readFileSync(join(ASSETS, "editing-rules.template.md"), "utf8"));
+  ok("fitness pack styleguide is identical to the generic styleguide template", existsSync(join(withPack, "docs", "styleguide.md")) && readFileSync(join(withPack, "docs", "styleguide.md"), "utf8") === readFileSync(join(ASSETS, "styleguide.template.md"), "utf8"));
+  rmSync(withPack, { recursive: true, force: true });
+  const bad = mkdtempSync(join(tmpdir(), "reel-edit-badpack-"));
+  r = script("init-project.mjs", ["--pack", "nope"], bad);
+  ok("init-project rejects an unknown pack and leaves the folder untouched", r.status !== 0 && /Unknown pack/.test(r.stderr) && !existsSync(join(bad, "raw")), r.stderr);
+  r = script("init-project.mjs", ["--pack", "../x"], bad);
+  ok("init-project rejects a pack name that tries to leave packs/", r.status !== 0 && /Unknown pack/.test(r.stderr) && !existsSync(join(bad, "raw")), r.stderr);
+  rmSync(bad, { recursive: true, force: true });
 } catch (e) {
   failed++; console.log("FAIL  unexpected error:", e && e.stack ? e.stack : e);
 } finally {

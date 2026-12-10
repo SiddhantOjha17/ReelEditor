@@ -1,6 +1,6 @@
 # Editing rules
 
-These are this project's house rules. The `fitness-edit` skill reads them before every stage and follows them.
+These are this project's house rules. The `reel-edit` skill reads them before every stage and follows them.
 Edit any value. Keep the headings and the **bold key:** names, so the skill can find each setting.
 A direct instruction in chat always wins over this file. Delete a line to fall back to the skill default.
 

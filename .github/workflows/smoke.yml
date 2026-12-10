@@ -1,12 +1,12 @@
 name: smoke tests
 
-# Runs every fitness-edit script on synthetic clips, on Windows and macOS (and Linux), so a change that works on one
+# Runs every reel-edit script on synthetic clips, on Windows and macOS (and Linux), so a change that works on one
 # platform cannot silently break another. Needs no footage: the test generates its own clips with FFmpeg.
 on:
   push:
-    paths: ["skills/fitness-edit/**", ".github/workflows/smoke.yml"]
+    paths: ["skills/reel-edit/**", ".github/workflows/smoke.yml"]
   pull_request:
-    paths: ["skills/fitness-edit/**", ".github/workflows/smoke.yml"]
+    paths: ["skills/reel-edit/**", ".github/workflows/smoke.yml"]
   workflow_dispatch:
 
 jobs:
@@ -35,4 +35,4 @@ jobs:
           node --version
           ffmpeg -version
       - name: Smoke tests
-        run: node skills/fitness-edit/scripts/test/smoke.mjs
+        run: node skills/reel-edit/scripts/test/smoke.mjs
