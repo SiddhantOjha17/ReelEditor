@@ -104,6 +104,25 @@ try {
   const q = r.stdout ? json(r) : null;
   ok("qc runs and reports no failures on the mix", q && q.failed === 0, JSON.stringify(q && q.rows.filter((x) => x.status === "FAIL")));
 
+  // qc retention + motion budget: a good plan passes, a bad one is caught, and nothing changes without --retention
+  const baseArgs = ["exports/mix.mp4", "--width", "360", "--height", "640", "--fps", "30", "--timeline", "work/out/aroll.timeline.json", "--json"];
+  ok("qc without --retention adds no retention rows", q && !q.rows.some((x) => /re-hook|motion effects|hook text/.test(x.name)));
+  const goodPlan = { hook: { end: 2, text_on_screen_at: 0.4 }, rehooks: [{ at: 5 }], payoff: { at: 7 }, loop: true, send_moment: { at: 4, line: "send this to a friend" }, effects: [{ type: "punch-in", at: 1 }, { type: "whoosh", at: 1.1 }, { type: "punch-in", at: 6 }] };
+  writeFileSync(join(root, "work", "retention_good.json"), JSON.stringify(goodPlan));
+  r = script("qc.mjs", [...baseArgs, "--retention", "work/retention_good.json"]);
+  const qg = r.stdout ? json(r) : null;
+  const row = (qq, re) => qq && qq.rows.find((x) => re.test(x.name));
+  ok("qc retention: a good plan passes every retention check", qg && ["first visual", "hook text", "re-hook", "motion effects"].every((n) => row(qg, new RegExp(n)) && row(qg, new RegExp(n)).status === "PASS"), JSON.stringify(qg && qg.rows.filter((x) => /first visual|hook text|re-hook|motion/.test(x.name))));
+  ok("qc retention: loop and send moment are reported as declared, not measured", row(qg, /loop ending/).status === "INFO" && /send this to a friend/.test(row(qg, /send-worthy/).detail));
+  const badPlan = { hook: { end: 2 }, rehooks: [], effects: Array.from({ length: 6 }, (_, i) => ({ type: i % 2 ? "shake" : "speed-ramp", at: 4 + i * 0.5 })) };
+  writeFileSync(join(root, "work", "retention_bad.json"), JSON.stringify(badPlan));
+  r = script("qc.mjs", [...baseArgs, "--retention", "work/retention_bad.json", "--first-change", "0.5", "--rehook-max", "3"]);
+  const qb = r.stdout ? json(r) : null;
+  ok("qc retention: an effect pile-up FAILS the motion budget and exits 1", r.status === 1 && row(qb, /motion effects/).status === "FAIL" && /6 from 4/.test(row(qb, /motion effects/).detail), JSON.stringify(row(qb, /motion effects/)));
+  ok("qc retention: missing hook text and a long re-hook gap WARN (hypotheses never hard-fail)", row(qb, /hook text/).status === "WARN" && row(qb, /re-hook/).status === "WARN", JSON.stringify(qb && qb.rows.filter((x) => /hook/.test(x.name))));
+  r = script("qc.mjs", [...baseArgs, "--retention", "work/retention_bad.json", "--motion-budget", "8"]);
+  ok("qc retention: --motion-budget raises the cap", r.stdout && row(json(r), /motion effects/).status === "PASS");
+
   // build-captions
   const words = [["Hello", 0.3, 0.6], ["and", 0.6, 0.8], ["welcome", 0.8, 1.2], ["to", 1.2, 1.3], ["the", 1.3, 1.4], ["run", 1.4, 1.9]].map(([text, start, end]) => ({ text, start, end }));
   writeFileSync(join(root, "work", "words.json"), JSON.stringify(words));

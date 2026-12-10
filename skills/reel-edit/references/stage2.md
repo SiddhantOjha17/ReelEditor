@@ -26,4 +26,6 @@ Read `Visuals:` in `editing-rules.md`.
 8. **Sound effects (unless `Sound effects:` is `none`):** read `sfx.md`. Consider a few effects on visible moments and list them as a short proposal under the cutaway table. Do not add any to the build yet.
 9. **Stop 3: present** the cutaway table (time, line, source and trim, kind, match grade, beat number and offset if beat-synced), the share of B-roll, the A-roll moments kept, the **library coverage** (which beats had no real footage), honest weak spots (soft or shaky footage, loose matches, tone mismatches), the sound-effects proposal (or "none proposed"), and ask whether to proceed to Stage 3 or change cutaways.
 
+**Optional, when the person wants it built to hold attention (or the pack asks):** write `work/stage2/retention_plan.json` (hook, re-hooks, payoff, loop, send moment, motion effects) and show it as a short table under the cutaway table. Schema and checks: `retention.md`.
+
 Record progress in `work/state.json` after stop 3.

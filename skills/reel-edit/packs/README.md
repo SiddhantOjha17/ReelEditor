@@ -29,5 +29,7 @@ The pack's `pack.json` is copied to the project as `docs/pack.json`; the project
 | `sfx_tags` | Sound-effect categories worth proposing for this niche. |
 | `broll_vocab` | Words to use when indexing B-roll for this niche. |
 | `beat_bpm_range` | `[min, max]` tempo window for `beat-grid.mjs`. |
+| `retention` | Optional. `{ "first_change_max": 2.5, "rehook_every_max": 12 }` thresholds for `qc.mjs --retention` (see `references/retention.md`). |
+| `motion_budget` | Optional. `{ "per_10s": 4 }`: the most motion effects allowed in any 10 s window. |
 
 Unknown keys are kept and ignored, so a pack can carry notes for the agent.

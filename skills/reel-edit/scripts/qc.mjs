@@ -10,6 +10,8 @@
 //          [--timeline work/stage1/aroll_clean.timeline.json]   A-roll joins written by cut-aroll.mjs
 //          [--words work/stage1/aroll_clean.words.json]         word times: each cut-in's offset from the nearest word onset
 //          [--broll-min 1.5 --broll-max 3.5 --cut-window 0.15]
+//          [--retention work/stage2/retention_plan.json]       retention + motion-budget checks (schema in references/retention.md)
+//          [--first-change 2.5 --rehook-max 12 --motion-budget 4]   thresholds; defaults come from docs/pack.json, then these numbers
 //          [--json]
 // Visual changes = scene-cut detection + the plan + the timeline. Gentle punch-ins and zooms are NOT detected, so a
 // gap that only a punch-in breaks is reported as WARN with that caveat, never silently passed.
@@ -26,6 +28,13 @@ const want = { w: args.num("width", 1080), h: args.num("height", 1920), fps: arg
 const lufsT = args.num("lufs", -14), lufsLow = args.num("lufs-low", 0.8), tpMax = args.num("tp", -1.4);
 const maxGap = args.num("max-gap", 4), maxStatic = args.num("max-static", 5);
 const bMin = args.num("broll-min", 1.5), bMax = args.num("broll-max", 3.5), cutWin = args.num("cut-window", 0.15);
+
+// thresholds for the retention checks: flag > docs/pack.json > built-in default. They are starting hypotheses, not laws.
+let packCfg = {};
+if (existsSync("docs/pack.json")) { try { packCfg = readJson("docs/pack.json"); } catch { /* a broken pack file must not stop QC */ } }
+const firstChangeMax = args.num("first-change", packCfg.retention?.first_change_max ?? 2.5);
+const rehookMax = args.num("rehook-max", packCfg.retention?.rehook_every_max ?? 12);
+const motionBudget = args.num("motion-budget", packCfg.motion_budget?.per_10s ?? 4);
 
 const rows = [];
 const add = (name, status, detail) => rows.push({ name, status, detail });
@@ -102,6 +111,39 @@ if (plan) {
     const out = offs.filter((o) => Math.abs(o.offset) > cutWin);
     add(`cut-in within ${cutWin} s of a word onset`, out.length === 0 ? "PASS" : "WARN", out.length ? out.map((o) => `${o.id ?? ""} ${o.offset >= 0 ? "+" : ""}${round(o.offset, 3)} s`).join(", ") + " (say so in the stop report)" : `${offs.length} cut-in(s), worst ${round(Math.max(...offs.map((o) => Math.abs(o.offset))), 3)} s`);
   }
+}
+
+// ---- retention plan and motion budget (only with --retention) ----
+// MEASURED: visual changes come from the file (scene cuts, plan, timeline). DECLARED: whatever the plan says (hook text on
+// screen, re-hooks, loop, send moment, effects) is what the edit intended; this script cannot see text or hear a hook.
+if (args.opt("retention", null)) {
+  const rp = readJson(args.opt("retention"));
+  const effects = Array.isArray(rp.effects) ? rp.effects.filter((e) => Number.isFinite(Number(e.at))) : [];
+  const motion = new Set(["punch-in", "shake", "speed-ramp", "transition", "zoom"]);
+  // the first visual change: scene cuts, cutaways and A-roll joins (measured) plus declared motion effects (punch-ins are invisible to scene detection)
+  const declared = effects.filter((e) => motion.has(e.type)).map((e) => Number(e.at));
+  const firstMeasured = ts.find((t) => t > 0.05 && t < dur);
+  const firstAny = Math.min(...[firstMeasured, ...declared.filter((t) => t > 0.05)].filter((t) => t !== undefined && Number.isFinite(t)), dur);
+  add(`first visual change within ${firstChangeMax} s`, firstAny <= firstChangeMax ? "PASS" : "WARN",
+    `${round(firstAny, 2)} s (${firstMeasured !== undefined ? "measured first cut/cutaway at " + round(firstMeasured, 2) + " s" : "no cut measured"}${declared.length ? "; declared effects counted" : ""}). Threshold is a hypothesis; calibrate it from the creator's own retention graph`);
+  const h = rp.hook || {};
+  const textAt = Number(h.text_on_screen_at);
+  add("hook text on screen by 1 s (declared)", Number.isFinite(textAt) ? (textAt <= 1 ? "PASS" : "WARN") : "WARN",
+    Number.isFinite(textAt) ? `plan says ${round(textAt, 2)} s; not measured from pixels` : "the plan does not say when the hook text appears");
+  const marks = [Number(h.end ?? 3), ...(rp.rehooks || []).map((x) => Number(x.at)), ...(rp.payoff && Number.isFinite(Number(rp.payoff.at)) ? [Number(rp.payoff.at)] : [])].filter(Number.isFinite).sort((a, b) => a - b);
+  let wGap = { gap: 0, from: 0 };
+  const edges = [...marks, dur];
+  for (let i = 0; i + 1 < edges.length; i++) if (edges[i + 1] - edges[i] > wGap.gap) wGap = { gap: edges[i + 1] - edges[i], from: edges[i] };
+  add(`re-hook at least every ${rehookMax} s (declared)`, wGap.gap <= rehookMax ? "PASS" : "WARN",
+    `longest stretch with no re-hook or payoff: ${round(wGap.gap, 1)} s from ${round(wGap.from, 1)} s (${(rp.rehooks || []).length} re-hook(s) planned)`);
+  add("loop ending (declared)", "INFO", rp.loop ? "plan says the ending calls back to the opening" : "none planned");
+  add("send-worthy moment (declared)", "INFO", rp.send_moment && Number.isFinite(Number(rp.send_moment.at)) ? `planned at ${round(Number(rp.send_moment.at), 1)} s${rp.send_moment.line ? ': "' + rp.send_moment.line + '"' : ""}` : "none planned");
+  // motion budget: no more than N declared motion effects in any 10 s window. A taste rule, so it can FAIL.
+  const times = effects.filter((e) => motion.has(e.type)).map((e) => Number(e.at)).sort((a, b) => a - b);
+  let worstWin = { n: 0, at: 0 };
+  for (const t0 of times) { const n = times.filter((t) => t >= t0 && t < t0 + 10).length; if (n > worstWin.n) worstWin = { n, at: t0 }; }
+  add(`motion effects <= ${motionBudget} per 10 s`, worstWin.n <= motionBudget ? "PASS" : "FAIL",
+    times.length ? `busiest window has ${worstWin.n} from ${round(worstWin.at, 1)} s (${times.length} declared in total)` : "no motion effects declared");
 }
 
 const failed = rows.filter((x) => x.status === "FAIL").length;

@@ -73,7 +73,7 @@ Read `editing-rules.md` first, and `docs/styleguide.md` if present. **The person
 | `beat-grid.mjs <music file>` | Where the track has a steady, non-drifting beat; says when there is none |
 | `build-captions.mjs <spec.json> <out.html>` | Captions composition from words, chunks and a style preset |
 | `mix-audio.mjs <picture> <out> --voice <file>` | Voice chain, real ducking, loudness; no-music variant; audio-only auditions |
-| `qc.mjs <export.mp4>` | Measured pass/fail table against the rules |
+| `qc.mjs <export.mp4>` | Measured pass/fail table against the rules; `--retention <plan>` adds the retention and motion-budget checks (`references/retention.md`) |
 | `clean-work.mjs` | List or delete heavy intermediates inside `work/` |
 | `index-sfx.mjs [sfx]` | Measure the sound effects, write `sfx/manifest.json`, build an audition file (`--audition`) so the person can listen |
 | `synth-sfx.mjs` | Regenerates the original whoosh, riser and sub-hit starter files (rarely needed) |
@@ -89,7 +89,7 @@ Three approvals gate the work in `gated` mode (the rules' `Mode:`). After each s
 | **2. B-roll and pacing** `references/stage2.md` | Index B-roll (`references/broll-indexing.md`), match cutaways, check rhythm, build `studio/index.html` | **Stop 3** (cutaway table, coverage, weak spots) |
 | **3. Captions, overlays, audio, render** `references/stage3.md` | Caption style board, HUD cards, render the picture once, mix audio (`references/music.md`), `qc.mjs`, deliver | Delivery note |
 
-Music is optional (rules' `Policy:`): `references/music.md`. Sound effects are optional and proposed, never assumed (rules' `Sound effects:`): `references/sfx.md`. Style references: `references/style-reference.md`. Known traps: `references/pitfalls.md`.
+A retention plan and a motion budget are optional: `references/retention.md`. Music is optional (rules' `Policy:`): `references/music.md`. Sound effects are optional and proposed, never assumed (rules' `Sound effects:`): `references/sfx.md`. Style references: `references/style-reference.md`. Known traps: `references/pitfalls.md`.
 
 **Resumable state.** After every stop write `work/state.json` with the file tools: `{ "slug": "...", "stage": 2, "approved": ["stop1", "stop2"], "files": { "segments": "work/stage1/segments.json", "aroll": "work/stage1/aroll_clean.mp4", "words": "work/stage1/aroll_clean.words.json" }, "version": 0 }`. At the start of a session, read it and continue from there instead of starting over. **Record only what actually happened:** `approved` lists the stops the person clearly approved in the conversation, never ones you assume. If the project has exports but no `state.json`, write one with `"approved": []` and `"approvals_unknown": true` instead of inventing the history.
 
