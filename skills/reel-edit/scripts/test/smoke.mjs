@@ -111,6 +111,21 @@ try {
   r = script("build-captions.mjs", ["work/captions_spec.json", "work/captions.html", "--preset", "bold-block"]);
   const html = existsSync(join(root, "work/captions.html")) ? readFileSync(join(root, "work/captions.html"), "utf8") : "";
   ok("build-captions writes a composition with every group", r.status === 0 && html.includes('id="cap01"') && html.includes('id="cap02"') && html.includes('window.__timelines["captions"]'), r.stderr);
+  // the newer presets build, use only bundled fonts, and the karaoke reveal lights words one by one
+  const BUNDLED = ["Inter", "Montserrat", "Outfit", "Nunito", "Oswald", "League Gothic", "Archivo Black", "EB Garamond", "Playfair Display", "Roboto", "Open Sans", "Lato", "Poppins"];
+  for (const preset of ["lowercase-serif", "soft-lowercase", "karaoke-word", "lyric-sync"]) {
+    r = script("build-captions.mjs", ["work/captions_spec.json", `work/captions_${preset}.html`, "--preset", preset]);
+    const h = r.status === 0 ? readFileSync(join(root, "work", `captions_${preset}.html`), "utf8") : "";
+    const fam = (h.match(/font-family: "([^"]+)"/) || [])[1];
+    ok(`build-captions --preset ${preset} builds with a bundled font`, r.status === 0 && h.includes('id="cap02"') && BUNDLED.includes(fam), `${r.stderr} font=${fam}`);
+  }
+  r = script("build-captions.mjs", ["work/captions_spec.json", "work/captions_karaoke.html", "--preset", "karaoke-word"]);
+  const kh = readFileSync(join(root, "work", "captions_karaoke.html"), "utf8");
+  ok("karaoke reveal lights each word and dims it again", (kh.match(/color: "#FFFFFF", scale: 1.06/g) || []).length === 6 && (kh.match(/scale: 1, duration: 0.07/g) || []).length === 6, "expected 6 on/off tweens for 6 words");
+  r = script("build-captions.mjs", ["work/captions_spec.json", "work/captions_lyric.html", "--preset", "lyric-sync"]);
+  ok("lyric-sync defaults to the middle zone", /class="clip cap cap-mid"/.test(readFileSync(join(root, "work", "captions_lyric.html"), "utf8")));
+  r = script("build-captions.mjs", ["work/captions_spec.json", "work/x.html", "--preset", "nope"]);
+  ok("build-captions names every preset when given an unknown one", r.status !== 0 && /karaoke-word/.test(r.stderr) && /clean/.test(r.stderr), r.stderr);
   writeFileSync(join(root, "work", "bad_spec.json"), JSON.stringify({ words: "work/words.json", duration: 3, chunks: "Hello and *welcome*|to a run" }));
   r = script("build-captions.mjs", ["work/bad_spec.json", "work/bad.html"]);
   ok("build-captions rejects chunks that do not match the transcript", r.status !== 0 && /does not match/.test(r.stderr));

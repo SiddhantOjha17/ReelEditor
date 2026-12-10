@@ -3,7 +3,7 @@
 // Replaces ad-hoc generator scripts: every creator's look is a STYLE (a preset or a JSON file), not code.
 //
 // Usage: node <SKILL_DIR>/scripts/build-captions.mjs work/stage3/captions_spec.json studio/compositions/captions.html
-//          [--preset clean|bold-block|minimal-shadow] [--style docs/caption-style.json]
+//          [--preset clean|bold-block|minimal-shadow|lowercase-serif|soft-lowercase|karaoke-word|lyric-sync] [--style docs/caption-style.json]
 //
 // captions_spec.json:
 // {
@@ -18,7 +18,9 @@
 // }
 // Style keys (all optional; see PRESETS below): font_family, font_weight, uppercase, size, hero_size, min_size, color,
 //   stroke_px, stroke_color, shadow, emphasis ("block" | "color" | "none"), accent, accent_text, reveal ("word" | "group"),
-//   max_words, zones { low|top|mid: { top, height } }, default_zone, max_width, width, height.
+//   max_words, zones { low|top|mid: { top, height } }, default_zone, max_width, width, height, lowercase (bool), active_color (karaoke).
+// reveal "karaoke": the whole group shows at once and the spoken word lights up (color -> active_color). Presets other than
+//   clean, bold-block and minimal-shadow use only fonts HyperFrames bundles; a handwriting font needs its own file and @font-face.
 // Output: one composition file (mount it as the captions host, data-track-kind="captions"), plus a short report.
 // The caption rules in the hyperframes skill still apply: run `npx hyperframes check` and `snapshot` afterwards.
 // Cross-platform: Node only.
@@ -32,6 +34,16 @@ const PRESETS = {
   "bold-block": { font_family: "Oswald", font_weight: 700, uppercase: true, size: 84, hero_size: 104, min_size: 44, color: "#ffffff", stroke_px: 8, stroke_color: "rgba(8,10,14,0.92)", shadow: "0 6px 18px rgba(0,0,0,0.42)", emphasis: "block", accent: "#FFD21F", accent_text: "#0b0d10", reveal: "word" },
   // calm sentence case, soft shadow, no outline, no emphasis styling
   "minimal-shadow": { font_family: "Lato", font_weight: 500, uppercase: false, size: 60, hero_size: 76, min_size: 36, color: "#ffffff", stroke_px: 0, stroke_color: "transparent", shadow: "0 2px 8px rgba(0,0,0,0.55)", emphasis: "none", accent: "#ffffff", accent_text: "#ffffff", reveal: "group" },
+  // Presets below use only fonts HyperFrames bundles (references/format.md of the hyperframes skill), so they resolve with no
+  // @font-face. A handwriting face is NOT bundled: for one, ship the font file and pass its name with --style.
+  // editorial lowercase serif, soft shadow, group fade: GRWM, aesthetic, slow travel
+  "lowercase-serif": { font_family: "Playfair Display", font_weight: 500, uppercase: false, lowercase: true, size: 64, hero_size: 84, min_size: 38, color: "#fff8ee", stroke_px: 0, stroke_color: "transparent", shadow: "0 2px 14px rgba(0,0,0,0.5)", emphasis: "none", accent: "#fff8ee", accent_text: "#fff8ee", reveal: "group" },
+  // rounded, friendly lowercase: day-in-the-life, cosy vlogs
+  "soft-lowercase": { font_family: "Nunito", font_weight: 700, uppercase: false, lowercase: true, size: 64, hero_size: 82, min_size: 38, color: "#ffffff", stroke_px: 0, stroke_color: "transparent", shadow: "0 3px 12px rgba(0,0,0,0.5)", emphasis: "color", accent: "#ffd9a8", accent_text: "#ffd9a8", reveal: "word" },
+  // every word of a group is visible at once and the spoken word lights up: storytime, explainers, lyric-style talk
+  "karaoke-word": { font_family: "Montserrat", font_weight: 800, uppercase: true, size: 72, hero_size: 92, min_size: 40, color: "rgba(255,255,255,0.62)", stroke_px: 8, stroke_color: "rgba(8,10,14,0.92)", shadow: "0 6px 18px rgba(0,0,0,0.42)", emphasis: "none", accent: "#FFFFFF", accent_text: "#FFFFFF", reveal: "karaoke", active_color: "#FFFFFF" },
+  // whole line fades in mid-frame, lowercase: captions timed to music or a voiceover rather than a face
+  "lyric-sync": { font_family: "Outfit", font_weight: 600, uppercase: false, lowercase: true, size: 70, hero_size: 90, min_size: 40, color: "#ffffff", stroke_px: 0, stroke_color: "transparent", shadow: "0 3px 16px rgba(0,0,0,0.55)", emphasis: "none", accent: "#ffffff", accent_text: "#ffffff", reveal: "group", default_zone: "mid" },
 };
 const DEFAULTS = {
   width: 1080, height: 1920, max_width: 880, default_zone: "low", max_words: 4,
@@ -40,7 +52,7 @@ const DEFAULTS = {
 
 const args = parseArgs(process.argv.slice(2));
 const [specFile, outFile] = args.pos;
-if (!specFile || !outFile) die("Usage: node build-captions.mjs <captions_spec.json> <out.html> [--preset clean|bold-block|minimal-shadow] [--style style.json]");
+if (!specFile || !outFile) die(`Usage: node build-captions.mjs <captions_spec.json> <out.html> [--preset ${Object.keys(PRESETS).join("|")}] [--style style.json]`);
 const spec = readJson(specFile);
 const presetName = args.opt("preset", "clean");
 if (!PRESETS[presetName]) die(`Unknown preset '${presetName}'. Choose: ${Object.keys(PRESETS).join(", ")}`);
@@ -125,7 +137,16 @@ const items = groups.map((g) => `    <div id="${g.id}" class="clip cap cap-${g.z
 const anim = [];
 for (const g of groups) {
   const sel = `#${g.id} .cap-in`;
-  if (style.reveal === "group") {
+  if (style.reveal === "karaoke") {
+    // the whole group appears at once in the dim colour; each word lights up at its spoken time and dims again at the next one
+    anim.push(`      tl.fromTo("${sel}", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.14, ease: "power2.out" }, ${round(g.start)});`);
+    g.tokens.forEach((t, i) => {
+      const child = `${sel} > :nth-child(${i + 1})`;
+      const off = i + 1 < g.tokens.length ? g.tokens[i + 1].at : g.end - 0.06;
+      anim.push(`      tl.to("${child}", { color: "${style.active_color}", scale: 1.06, duration: 0.07, ease: "power2.out" }, ${round(t.at)});`);
+      anim.push(`      tl.to("${child}", { color: "${style.color}", scale: 1, duration: 0.07, ease: "power2.in" }, ${round(Math.max(off, t.at + 0.08))});`);
+    });
+  } else if (style.reveal === "group") {
     anim.push(`      tl.fromTo("${sel}", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.14, ease: "power2.out" }, ${round(g.start)});`);
   } else {
     g.tokens.forEach((t, i) => {
@@ -143,7 +164,7 @@ const html = `<template>
     #root { position: absolute; inset: 0; }
     .cap { position: absolute; left: 0; width: ${W}px; display: flex; align-items: flex-end; justify-content: center; font-family: "${style.font_family}", sans-serif; }
     ${zoneCss}
-    .cap-in { display: inline-block; font-weight: ${style.font_weight}; ${style.uppercase ? "text-transform: uppercase;" : ""} font-size: ${style.size}px; line-height: 1.04; white-space: nowrap; color: ${style.color}; letter-spacing: 0.012em; word-spacing: 0.1em;
+    .cap-in { display: inline-block; font-weight: ${style.font_weight}; ${style.uppercase ? "text-transform: uppercase;" : style.lowercase ? "text-transform: lowercase;" : ""} font-size: ${style.size}px; line-height: 1.04; white-space: nowrap; color: ${style.color}; letter-spacing: 0.012em; word-spacing: 0.1em;
       ${stroke} text-shadow: ${style.shadow}; }
     .cap.hero .cap-in { font-size: ${style.hero_size}px; }
     .w { display: inline-block; }
