@@ -16,6 +16,8 @@ Values in `[brackets]` come from `editing-rules.md`.
 
 Only where the speaker says a number that is in the rules' trigger list ([distance, pace, heart rate, sets x reps, weight, calories, target time]). One graphics host, a top corner, 1.5 to 2.6 s each, text at least 28 px. Do not add a card whose number only repeats the caption. Never invent a number.
 
+Build the cards from a spec with `build-overlays.mjs` (12 card types, 4 themes, a check of each number against what is said): `overlays.md`. A pack other than fitness replaces this trigger list with its own `card_triggers` and `card_types`.
+
 ## 3. Render the picture once
 
 - Draft while iterating: `npx hyperframes render -q draft -f 30 -o work/stage3/render_draft.mp4` (add `--start` and `--end` to render a stretch).

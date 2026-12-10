@@ -72,6 +72,7 @@ Read `editing-rules.md` first, and `docs/styleguide.md` if present. **The person
 | `extract-frames.mjs <folder>` / `--clean` | B-roll frames and contact sheets; `--clean` only inside `work/` |
 | `beat-grid.mjs <music file>` | Where the track has a steady, non-drifting beat; says when there is none |
 | `build-captions.mjs <spec.json> <out.html>` | Captions composition from words, chunks and a style preset |
+| `build-overlays.mjs <spec.json> <out.html>` | Overlay cards (stat, location stamp, timestamp, step, price, rating, timer...) from a spec and a theme (`references/overlays.md`) |
 | `mix-audio.mjs <picture> <out> --voice <file>` | Voice chain, real ducking, loudness; no-music variant; audio-only auditions |
 | `qc.mjs <export.mp4>` | Measured pass/fail table against the rules; `--retention <plan>` adds the retention and motion-budget checks (`references/retention.md`) |
 | `clean-work.mjs` | List or delete heavy intermediates inside `work/` |

@@ -23,7 +23,8 @@ The pack's `pack.json` is copied to the project as `docs/pack.json`; the project
 | `title`, `description` | Shown by `--list-packs` and in onboarding. |
 | `mode` | `talking-head`, `voiceover` or `music-led`: how footage is cut. |
 | `caption_preset` | Default caption preset for `build-captions.mjs`. |
-| `card_types` | Overlay card types this niche uses. |
+| `card_types` | Overlay card types this niche uses (see `references/overlays.md`). |
+| `overlay_theme` | Optional. Default theme for `build-overlays.mjs` (`bold-hud`, `clean-card`, `soft-glass`, `editorial-light`). |
 | `card_triggers` | What the speaker has to say before a card may appear (never invent a value). |
 | `pace` | `calm`, `balanced` or `fast` (maps to the visual-change and B-roll-length values in onboarding). |
 | `sfx_tags` | Sound-effect categories worth proposing for this niche. |

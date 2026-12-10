@@ -123,6 +123,57 @@ try {
   r = script("qc.mjs", [...baseArgs, "--retention", "work/retention_bad.json", "--motion-budget", "8"]);
   ok("qc retention: --motion-budget raises the cap", r.stdout && row(json(r), /motion effects/).status === "PASS");
 
+  // build-overlays: every card type, tracks, timers, validation and the "never invent a number" check
+  const allCards = [
+    { type: "stat", at: 0.2, value: "10K", label: "first race" },
+    { type: "location-stamp", at: 3, place: "Kyoto, Japan", sub: "day 3" },
+    { type: "timestamp", at: 5.5, time: "6:30 AM", label: "wake up" },
+    { type: "step", at: 8, n: 2, text: "whisk the eggs" },
+    { type: "list-item", at: 11, n: 1, text: "the first mistake" },
+    { type: "price", at: 14, value: "$49", was: "$79", label: "today" },
+    { type: "rating", at: 17, label: "comfort", value: 4, max: 5 },
+    { type: "product-tag", at: 20, brand: "Acme", name: "Daily Serum", detail: "30 ml" },
+    { type: "timer", at: 23, from: 3, label: "rest" },
+    { type: "lower-third", at: 27, title: "Sam Rivera", sub: "trail runner" },
+    { type: "chapter-title", at: 30, title: "Part two" },
+    { type: "before-after", at: 33, side: "after" },
+  ];
+  writeFileSync(join(root, "work", "ov_all.json"), JSON.stringify({ duration: 40, theme: "clean-card", cards: allCards }));
+  r = script("build-overlays.mjs", ["work/ov_all.json", "work/overlays_all.html"]);
+  const oh = r.status === 0 ? readFileSync(join(root, "work", "overlays_all.html"), "utf8") : "";
+  ok("build-overlays builds every card type", r.status === 0 && allCards.every((c, i) => oh.includes(`id="ov${String(i + 1).padStart(2, "0")}"`) && oh.includes(`t-${c.type}`)) && oh.includes('window.__timelines["overlays"]'), r.stderr);
+  ok("build-overlays timer ticks down once per second", ["02", "01", "00"].every((n, k) => oh.includes(`textContent: "00:${n}" }, ${23 + k + 1}`)), "ticks missing");
+  ok("build-overlays draws rating stars with CSS, 4 of 5 filled", (oh.match(/<i class="st on"><\/i>/g) || []).length === 4 && (oh.match(/<i class="st"><\/i>/g) || []).length === 1);
+  ok("build-overlays escapes text", (() => { writeFileSync(join(root, "work", "ov_x.json"), JSON.stringify({ duration: 5, cards: [{ type: "stat", at: 0.5, value: "<b>&", label: "x" }] })); const rr = script("build-overlays.mjs", ["work/ov_x.json", "work/ov_x.html"]); return rr.status === 0 && readFileSync(join(root, "work", "ov_x.html"), "utf8").includes("&lt;B&gt;&amp;"); })());
+  writeFileSync(join(root, "work", "ov_over.json"), JSON.stringify({ duration: 10, cards: [{ type: "stat", at: 1, dur: 3, value: "1", label: "a", anchor: "top-left" }, { type: "stat", at: 2, dur: 3, value: "2", label: "b", anchor: "top-left" }, { type: "lower-third", at: 2.5, title: "Sam" }] }));
+  r = script("build-overlays.mjs", ["work/ov_over.json", "work/ov_over.html"]);
+  const ovh = readFileSync(join(root, "work", "ov_over.html"), "utf8");
+  ok("build-overlays puts overlapping cards on separate tracks and warns about a shared anchor", r.status === 0 && /3 card\(s\) on 3 track\(s\)/.test(r.stdout) && /overlap at the same anchor \(top-left\)/.test(r.stdout) && ovh.includes('data-track-index="2"'), r.stdout + r.stderr);
+  for (const [name, bad, re] of [
+    ["an unknown card type", { type: "banner", at: 1 }, /unknown or missing 'type'/],
+    ["a card missing a required field", { type: "stat", at: 1, label: "x" }, /missing 'value'/],
+    ["a card after the film ends", { type: "stat", at: 99, value: "1" }, /after the film ends/],
+    ["an unknown anchor", { type: "stat", at: 1, value: "1", anchor: "nowhere" }, /unknown anchor/],
+  ]) {
+    writeFileSync(join(root, "work", "ov_bad.json"), JSON.stringify({ duration: 10, cards: [bad] }));
+    r = script("build-overlays.mjs", ["work/ov_bad.json", "work/ov_bad.html"]);
+    ok(`build-overlays rejects ${name}`, r.status !== 0 && re.test(r.stderr), r.stderr);
+  }
+  // words said: "run ... ten ... k" near 1 s, so a "10K" card is fine and a "15 KM" card is not
+  writeFileSync(join(root, "work", "ov_words.json"), JSON.stringify([{ text: "my", start: 0.2, end: 0.4 }, { text: "first", start: 0.4, end: 0.7 }, { text: "ten", start: 0.7, end: 0.9 }, { text: "k", start: 0.9, end: 1.2 }]));
+  writeFileSync(join(root, "work", "ov_num.json"), JSON.stringify({ duration: 10, words: "work/ov_words.json", cards: [{ type: "stat", at: 1, dur: 2, value: "10K", label: "ok" }, { type: "stat", at: 5, dur: 2, value: "15 KM", label: "invented" }] }));
+  r = script("build-overlays.mjs", ["work/ov_num.json", "work/ov_num.html"]);
+  ok("build-overlays warns about a number the speaker never says, and not about one they do", r.status === 0 && /"15 KM" shows 15/.test(r.stdout) && !/"10K" shows/.test(r.stdout), r.stdout);
+  r = script("build-overlays.mjs", ["work/ov_all.json", "work/ov_th.html", "--theme", "nope"]);
+  ok("build-overlays names every theme when given an unknown one", r.status !== 0 && /bold-hud/.test(r.stderr) && /soft-glass/.test(r.stderr), r.stderr);
+  const BUNDLED2 = ["Oswald", "Poppins", "Nunito", "Playfair Display", "Lato"];
+  for (const th of ["bold-hud", "clean-card", "soft-glass", "editorial-light"]) {
+    writeFileSync(join(root, "work", "ov_t.json"), JSON.stringify({ duration: 10, theme: th, cards: [{ type: "stat", at: 1, value: "5", label: "x" }] }));
+    r = script("build-overlays.mjs", ["work/ov_t.json", "work/ov_t.html"]);
+    const fam = (readFileSync(join(root, "work", "ov_t.html"), "utf8").match(/\.ov-in \{[^}]*font-family: "([^"]+)"/) || [])[1];
+    ok(`build-overlays theme ${th} uses a bundled font`, r.status === 0 && BUNDLED2.includes(fam), `font=${fam} ${r.stderr}`);
+  }
+
   // build-captions
   const words = [["Hello", 0.3, 0.6], ["and", 0.6, 0.8], ["welcome", 0.8, 1.2], ["to", 1.2, 1.3], ["the", 1.3, 1.4], ["run", 1.4, 1.9]].map(([text, start, end]) => ({ text, start, end }));
   writeFileSync(join(root, "work", "words.json"), JSON.stringify(words));
