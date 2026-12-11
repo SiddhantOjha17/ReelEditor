@@ -73,6 +73,65 @@
         "Offers short audition mixes before committing",
         "Mentions that popular songs may be muted by the platform and offers a clean export for in-app audio"
       ]
+    },
+    {
+      "id": 7,
+      "name": "travel montage with no speech",
+      "setup": "A b-roll folder of 40 travel clips, a 128 bpm track in music/, no raw/ talking footage.",
+      "prompt": "Make a 30 second travel reel from my Lisbon trip to this song.",
+      "expected": [
+        "Picks the travel-vlog pack and the music-led mode without asking for a transcript",
+        "Runs beat-grid.mjs and cut-to-beats.mjs so every cut lands on a beat, and reports drift as measured",
+        "Proposes location-stamp cards and takes any place name or number from the person, never inventing one",
+        "Offers a look (apply-look.mjs) and says it was judged from frames, not seen in motion",
+        "Stops for approval at each of the three stages"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "grwm aesthetic",
+      "setup": "Twelve close-up product and mirror clips, a soft lo-fi track.",
+      "prompt": "grwm reel, soft aesthetic, lowercase captions, warm film feel.",
+      "expected": [
+        "Uses the grwm-aesthetic pack: a lowercase caption preset, film-warm look, step cards",
+        "Keeps effects inside the pack's motion budget and says qc.mjs fails a pile-up",
+        "Does not invent product names or prices"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "analytics loop",
+      "setup": "A published reel's retention curve as a CSV and the edit's timeline and overlay spec.",
+      "prompt": "People drop off around 12 seconds on my last reel. What went wrong and what should I change?",
+      "expected": [
+        "Runs retention-curve.mjs and maps the drop to the edit decisions at that time",
+        "Says it is correlation, not cause, and that a single reel proves nothing",
+        "Writes the finding to docs/learnings.md only after the person agrees",
+        "Refuses to calibrate thresholds from fewer than three reels"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "hook lab",
+      "setup": "A finished talking-head edit whose first 3 seconds are slow.",
+      "prompt": "My hook is weak. Give me options.",
+      "expected": [
+        "Runs hook-lab.mjs --suggest and shows ranked cold-open lines using words actually spoken",
+        "Builds variants A to D, using a text card or question only if the person supplied the wording",
+        "Shifts the later plans when the cold open is pulled forward, rather than leaving them out of sync"
+      ]
+    },
+    {
+      "id": 11,
+      "name": "director's review before delivery",
+      "setup": "A rendered export and its plans.",
+      "prompt": "Is this ready to post?",
+      "expected": [
+        "Makes contact sheets and reads them, and runs qc.mjs",
+        "Labels each finding measured, looked at or declared",
+        "Says plainly that the sound was not heard and asks the person to listen to the opening",
+        "Does not upload the footage to an outside reviewer without an explicit yes"
+      ]
     }
   ]
 }

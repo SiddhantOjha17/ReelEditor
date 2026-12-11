@@ -12,6 +12,15 @@ This repository holds the [`reel-edit`](skills/reel-edit) skill (formerly `fitne
 | **2. B-roll and pacing** | Indexes your cutaway clips, matches them to what you say, checks the rhythm | The cutaway table, with an honest coverage line |
 | **3. Captions, overlays, audio** | Caption style board, workout number cards, one picture render, audio mix (optional music, ducking, -14 LUFS), measured QC | The delivery note |
 
+**What makes it different from template editors.** It works in two axes: a *reel mode* (talking head, voiceover, music-led) and a *niche pack* (fitness, travel-vlog, grwm-aesthetic, day-in-the-life, recipe-cooking, explainer-listicle), so a travel montage is cut to the beat and a talking-head explainer is cut to the words. On top of that:
+
+- **Measured retention architecture**: a hook, re-hooks, a payoff and a loop are planned, and `qc.mjs` checks what can be measured (time to first change, longest static stretch, motion budget) and labels what is only declared.
+- **Learning from your own analytics**: `retention-curve.mjs` maps a published reel's drop-offs to the edit decisions at those times and, after three or more reels, suggests thresholds from *your* data.
+- **Hook lab**: ranked cold-open lines from what was actually said, and A to D variants of the first three seconds.
+- **Reference DNA**: `style-dna.mjs` turns a reference video into numbers (pace, look, loudness) and compares your export against it.
+- **A director's review** before delivery that reads contact sheets and says what was measured, what was only looked at, and that sound was not heard.
+- **Overlay cards, looks, sound-effect and punch-in proposals**, all restrained by a per-pack budget and all needing your approval. Runs locally, with no credits.
+
 It is style-agnostic. Everything that differs between creators (caption look, pace, whether music or generated and 3D visuals are welcome, overlay numbers, language) lives in your own `editing-rules.md`. On a first run with no rules file, the skill interviews you and writes one.
 
 Rules it always keeps: it never writes into `raw/`, never overwrites an export, never puts a number on screen that you did not say, and labels anything that is not real footage.
@@ -107,6 +116,17 @@ node skills/reel-edit/scripts/test/smoke.mjs
 ```
 
 It generates its own clips with FFmpeg (including a file name with spaces and parentheses, a rotated clip and a clip with no audio) and runs every script. The workflow in `.github/workflows/smoke.yml` runs it on Windows, macOS and Linux for every push. Windows is verified by that workflow, not by hand.
+
+## What is not built yet
+
+Stated plainly so nothing here is oversold:
+
+- **Text behind the subject** (captions between the person and the background) needs a per-frame person matte, which means a model runtime. The candidates have trade-offs (MediaPipe is coarse, Robust Video Matting is GPLv3, MatAnyone's licence is unconfirmed), so it is not shipped. It would be an opt-in add-on, kept outside the Node-and-FFmpeg core.
+- **Best-of-takes splicing and mining several reels from one long recording** are not built; `analyze-takes.mjs` only proposes cuts within takes.
+- **Face-aware reframing** of horizontal footage is not built; `make-variants.mjs` blur-fills or centre-crops.
+- **Eye-contact correction** is out of scope (only commercial tools offer it).
+- **Rendering of the newer caption presets and overlay cards through HyperFrames** is covered by tests of the generated HTML, not by a rendered check on real footage. Render one sample per pack and look at it before relying on a look.
+- **Sound is measured, never heard**, and retention numbers are hypotheses until calibrated from your own reels.
 
 ## Status
 
