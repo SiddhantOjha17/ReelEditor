@@ -31,6 +31,10 @@ An effect earns its place only when it marks something **the viewer sees**. Typi
 | A visible lift, drop or weight set down in B-roll (its own audio is muted) | `foley` (clank) | Match the weight: `clank_heavy` for a barbell, `clank_light` for a dumbbell. The effect must land on the visible contact. |
 | A visible footfall in running B-roll | `foley` (footstep) | Only when the foot strikes are clearly visible. Otherwise leave it silent. |
 
+## Let the script draft the proposal
+
+`node <SKILL_DIR>/scripts/plan-sfx.mjs --overlays work/stage3/overlays_spec.json [--retention ...] [--timeline ...] [--words ...]` drafts a proposal from the cards, effects and photo cutaways: one effect per 8 s at most, the strongest moments first, the same sound for the same job, only the kinds the project's pack names, and nothing long under speech. It writes `work/stage3/sfx_plan.proposed.json`. **It is a proposal**: show it, let the person audition the sounds, and keep only the effects they approve before passing the list to `mix-audio.mjs` or `mix-music.mjs --sfx`.
+
 ## Restraint (a balance, not a rule)
 
 - **Count:** think about one effect per 8 to 10 s of film at most, so about 4 to 5 in a 45 s reel. Fewer is usually better. If you cannot say what each one marks, drop it.

@@ -18,6 +18,10 @@ Only where the speaker says a number that is in the rules' trigger list ([distan
 
 Build the cards from a spec with `build-overlays.mjs` (12 card types, 4 themes, a check of each number against what is said): `overlays.md`. A pack other than fitness replaces this trigger list with its own `card_triggers` and `card_types`.
 
+## 2b. Other shapes (optional)
+
+For a feed post or YouTube, `node <SKILL_DIR>/scripts/make-variants.mjs exports/<slug>_v1.mp4 --formats 4:5,1:1,16:9` makes the other shapes from the finished export (blur-fill keeps the whole frame; `--mode crop` fills it and cuts the edges, and the script says how much). For captions at full size, re-render the composition at the new size instead.
+
 ## 3. Render the picture once
 
 - Draft while iterating: `npx hyperframes render -q draft -f 30 -o work/stage3/render_draft.mp4` (add `--start` and `--end` to render a stretch).

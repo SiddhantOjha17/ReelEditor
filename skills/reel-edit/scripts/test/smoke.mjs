@@ -328,6 +328,103 @@ try {
   ok("mix-music stops when the track runs out", r.status !== 0 && /track runs out/.test(r.stderr), r.stderr);
   rmSync(ml, { recursive: true, force: true });
 
+  // reference DNA: measure pace and look, compare an edit against a reference
+  const dna = mkdtempSync(join(tmpdir(), "reel-edit-dna-"));
+  const shots = (out, d, n) => { const inp = [], fc = []; for (let i = 0; i < n; i++) { inp.push("-f", "lavfi", "-i", `color=c=${i % 2 ? "white" : "black"}:s=270x480:r=30:d=${d}`); fc.push(`[${i}:v]`); } return ff([...inp, "-filter_complex", `${fc.join("")}concat=n=${n}:v=1:a=0[v]`, "-map", "[v]", "-pix_fmt", "yuv420p", join(dna, out)]); };
+  shots("fast.mp4", 1, 12); shots("slow.mp4", 4, 3);
+  const dn = (a) => script("style-dna.mjs", a, dna);
+  r = dn(["fast.mp4", "--json"]);
+  const fastDna = r.status === 0 ? json(r) : null;
+  ok("style-dna counts the cuts of a fast video exactly and labels it fast", fastDna && fastDna.cuts === 11 && fastDna.shot_median_s === 1 && fastDna.pace_label === "fast" && fastDna.first_cut_s === 1 && fastDna.audio === "none", r.stderr + JSON.stringify(fastDna));
+  r = dn(["slow.mp4", "--json"]);
+  const slowDna = r.status === 0 ? json(r) : null;
+  ok("style-dna counts the cuts of a slow video exactly and labels it calm", slowDna && slowDna.cuts === 2 && slowDna.shot_median_s === 4 && slowDna.pace_label === "calm" && slowDna.shot_longest_s === 4, JSON.stringify(slowDna));
+  r = dn(["slow.mp4", "--ref", "fast.mp4", "--json"]);
+  const cmp = r.status === 0 ? json(r) : null;
+  const row2 = (m) => cmp && cmp.rows.find((x) => x.metric.startsWith(m));
+  ok("style-dna --ref reports a calm edit as slower than a fast reference, and says what it cannot see", cmp && row2("cuts per 10 s").verdict === "lower than the reference" && row2("median shot").verdict === "higher than the reference" && /calm/.test(cmp.pace.yours) && /Cannot see|cannot see|On-screen text/.test(cmp.cannot_see), JSON.stringify(cmp && cmp.rows.slice(0, 3)));
+  r = dn(["fast.mp4", "--ref", "fast.mp4,fast.mp4", "--json"]);
+  ok("style-dna matches a video against itself on every number (several refs use the median)", r.status === 0 && json(r).rows.length >= 6 && json(r).rows.every((x) => x.verdict === "match"), r.stdout.slice(0, 300));
+  r = script("style-dna.mjs", ["raw/take one (1).mp4", "--json"]);
+  ok("style-dna measures loudness and near-silence when there is audio", r.status === 0 && Number.isFinite(json(r).loudness_lufs) && Number.isFinite(json(r).near_silent_share_pct), r.stderr);
+  r = dn(["nope.mp4"]);
+  ok("style-dna names a missing file", r.status !== 0 && /Not found: nope.mp4/.test(r.stderr), r.stderr);
+  // contact sheet: the cell at each stated time must show that time's frame (black on even seconds, white on odd)
+  const sheetDims = (f) => { const o = JSON.parse(spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=width,height", "-of", "json", f], { encoding: "utf8" }).stdout).streams[0]; return [o.width, o.height]; };
+  const cellMeans = (f, W, H, cols, n) => { const raw = spawnSync("ffmpeg", ["-v", "error", "-nostdin", "-i", f, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "-"], { maxBuffer: 1 << 26 }).stdout, SW = sheetDims(f)[0], out = []; for (let i = 0; i < n; i++) { const x0 = (i % cols) * W + 20, y0 = Math.floor(i / cols) * H + 20; let s = 0, c = 0; for (let y = y0; y < y0 + H - 40; y += 8) for (let x = x0; x < x0 + W - 40; x += 8) { s += raw[y * SW + x]; c++; } out.push(s / c); } return out; };
+  r = script("contact-sheet.mjs", ["fast.mp4", "--out", join(dna, "all.jpg"), "--times", "0.5,1.5,2.5,3.5,4.5,5.5,6.5,7.5", "--cols", "4"], dna);
+  const sheetJson = JSON.parse(readFileSync(join(dna, "all.json"), "utf8"));
+  const means = r.status === 0 ? cellMeans(join(dna, "all.jpg"), 270, 480, 4, 8) : [];
+  ok("contact-sheet writes a grid of the right size and a JSON of cell times in reading order", r.status === 0 && JSON.stringify(sheetDims(join(dna, "all.jpg"))) === "[1080,960]" && sheetJson.frames.length === 8 && sheetJson.frames[5].row === 2 && sheetJson.frames[5].col === 2 && sheetJson.frames[5].at_s === 5.5, r.stderr);
+  ok("contact-sheet cells show the frame of their stated time (black, white, black, white...)", means.length === 8 && means.every((m, i) => (i % 2 === 0 ? m < 40 : m > 215)), JSON.stringify(means.map(Math.round)));
+  r = script("contact-sheet.mjs", ["fast.mp4", "--out", join(dna, "hook.jpg"), "--hook"], dna);
+  const hk = JSON.parse(readFileSync(join(dna, "hook.json"), "utf8"));
+  ok("contact-sheet --hook takes 12 frames across the first 3 seconds", r.status === 0 && hk.frames.length === 12 && hk.frames[0].at_s === 0 && hk.frames[11].at_s === 3 && hk.columns === 6 && hk.rows === 2, r.stderr);
+  r = script("contact-sheet.mjs", ["fast.mp4", "--out", join(dna, "bad.jpg"), "--times", "99"], dna);
+  ok("contact-sheet refuses a time outside the film", r.status !== 0 && /between 0 and 12/.test(r.stderr), r.stderr);
+  writeFileSync(join(dna, "tl.json"), JSON.stringify({ segments: [0, 3, 6, 9].map((s, i) => ({ n: i + 1, out_start: s })) }));
+  r = script("contact-sheet.mjs", ["fast.mp4", "--out", join(dna, "cuts.jpg"), "--count", "4", "--cuts", "tl.json"], dna);
+  const cj = JSON.parse(readFileSync(join(dna, "cuts.json"), "utf8"));
+  ok("contact-sheet --cuts adds a frame just after every cut", r.status === 0 && [3.1, 6.1, 9.1].every((t2) => cj.frames.some((f) => Math.abs(f.at_s - t2) < 0.001)) && cj.frames.length === 7, JSON.stringify(cj.frames.map((f) => f.at_s)));
+  rmSync(dna, { recursive: true, force: true });
+
+  // make-variants: other shapes from one export, nothing cropped in blur mode, never overwriting
+  const vr = mkdtempSync(join(tmpdir(), "reel-edit-var-"));
+  ff(["-f", "lavfi", "-i", "testsrc2=size=360x640:rate=30:duration=3", "-f", "lavfi", "-i", "sine=f=440:d=3", "-shortest", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-c:a", "aac", join(vr, "src.mp4")]);
+  const vs = (a) => script("make-variants.mjs", a, vr);
+  r = vs(["src.mp4", "--formats", "4:5,1:1,16:9", "--base", "360", "--draft"]);
+  const dimsOf = (n) => { const o = JSON.parse(spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,width,height", "-of", "json", join(vr, n)], { encoding: "utf8" }).stdout).streams; const v = o.find((s) => s.codec_type === "video"); return { size: v.width + "x" + v.height, audio: o.some((s) => s.codec_type === "audio") }; };
+  ok("make-variants writes 4:5, 1:1 and 16:9 at the right sizes with the audio kept", r.status === 0 && dimsOf("src_4x5.mp4").size === "360x450" && dimsOf("src_1x1.mp4").size === "360x360" && dimsOf("src_16x9.mp4").size === "640x360" && ["src_4x5.mp4", "src_1x1.mp4", "src_16x9.mp4"].every((n) => dimsOf(n).audio) && Math.abs(probe(join(vr, "src_1x1.mp4")) - probe(join(vr, "src.mp4"))) < 0.2, r.stderr + r.stdout);
+  ok("make-variants warns how far the picture shrinks in the blur-fill frame", /scaled to 56% of its width/.test(r.stdout) && /shrink to that size/.test(r.stdout), r.stdout);
+  const lum = (file, x0, y0, w, h) => { const o = spawnSync("ffmpeg", ["-v", "error", "-nostdin", "-i", file, "-frames:v", "1", "-vf", `crop=${w}:${h}:${x0}:${y0},scale=1:1`, "-f", "rawvideo", "-pix_fmt", "gray", "-"], { maxBuffer: 1 << 20 }).stdout; return o[0]; };
+  ok("make-variants blur mode fills the side bars with a blurred copy, not black", lum(join(vr, "src_16x9.mp4"), 4, 100, 60, 120) > 12, String(lum(join(vr, "src_16x9.mp4"), 4, 100, 60, 120)));
+  r = vs(["src.mp4", "--formats", "1:1", "--base", "360", "--draft"]);
+  ok("make-variants never overwrites an existing variant", r.status === 0 && /skipped 1:1/.test(r.stdout) && /never overwritten/.test(r.stdout), r.stdout);
+  r = vs(["src.mp4", "--formats", "1:1", "--mode", "crop", "--base", "360", "--draft", "--out-dir", "crop"]);
+  ok("make-variants crop mode says how much of the frame it removes and that the caption area may go", r.status === 0 && /removes 44%/.test(r.stdout) && /caption/.test(r.stdout) && dimsOf("crop/src_1x1.mp4").size === "360x360", r.stdout + r.stderr);
+  r = vs(["src.mp4", "--formats", "9:16", "--base", "360", "--draft", "--out-dir", "same"]);
+  ok("make-variants only rescales when the shape already matches", r.status === 0 && /scaled \(same shape\)/.test(r.stdout) && dimsOf("same/src_9x16.mp4").size === "360x640", r.stdout + r.stderr);
+  r = vs(["src.mp4", "--formats", "3:2"]);
+  ok("make-variants names the valid formats when given an unknown one", r.status !== 0 && /4:5/.test(r.stderr) && /16:9/.test(r.stderr), r.stderr);
+  r = vs(["src.mp4", "--mode", "stretch"]);
+  ok("make-variants rejects an unknown mode", r.status !== 0 && /--mode must be/.test(r.stderr));
+  rmSync(vr, { recursive: true, force: true });
+
+  // plan-sfx: a restrained, consistent proposal that respects the pack, speech and a cap
+  const px = mkdtempSync(join(tmpdir(), "reel-edit-sfx-"));
+  const SFXDIR = join(SCRIPTS, "..", "assets", "sfx");
+  const cardsSpec = { duration: 40, cards: [["stat", 2], ["stat", 6], ["price", 10], ["location-stamp", 14], ["step", 18], ["step", 22], ["chapter-title", 26]].map(([type, at]) => ({ type, at, value: "1", title: "t", n: 1, text: "x", place: "p" })) };
+  writeFileSync(join(px, "ov.json"), JSON.stringify(cardsSpec));
+  const sx = (a) => script("plan-sfx.mjs", ["--sfx-dir", SFXDIR, ...a], px);
+  r = sx(["--overlays", "ov.json", "--out", "plan.json"]);
+  const sp = r.status === 0 ? JSON.parse(readFileSync(join(px, "plan.json"), "utf8")) : null;
+  ok("plan-sfx keeps to one effect per 8 s, strongest moments first", sp && sp.effects.length === 5 && sp.effects.map((e) => e.at).join() === "2,6,10,14,18" && sp.skipped.length === 2 && /over the limit of 5/.test(sp.skipped[0].reason), r.stderr + JSON.stringify(sp && sp.skipped));
+  ok("plan-sfx gives the same job the same sound (both stat cards use one file) and a different kind for a stamp", sp && sp.effects[0].file === sp.effects[1].file && /pop\.wav$/.test(sp.effects[0].file) && /shutter\.wav$/.test(sp.effects[3].file) && sp.effects.every((e) => e.why && Number.isFinite(e.gain_db)), JSON.stringify(sp && sp.effects));
+  ok("plan-sfx says it is a proposal that needs approval", sp && /PROPOSAL/.test(sp.note) && /approve/.test(sp.note));
+  writeFileSync(join(px, "pack.json"), JSON.stringify({ sfx_tags: ["tick"] }));
+  r = sx(["--overlays", "ov.json", "--pack", "pack.json", "--out", "plan2.json"]);
+  const sp2 = JSON.parse(readFileSync(join(px, "plan2.json"), "utf8"));
+  ok("plan-sfx only uses the kinds the pack names", r.status === 0 && sp2.effects.every((e) => /pop\.wav$/.test(e.file)) && sp2.skipped.some((s) => /does not use/.test(s.reason)), JSON.stringify(sp2.effects.map((e) => e.file)));
+  writeFileSync(join(px, "words.json"), JSON.stringify([{ text: "talking", start: 24.5, end: 28.5 }]));
+  r = sx(["--overlays", "ov.json", "--words", "words.json", "--max", "7", "--out", "plan3.json"]);
+  const sp3 = JSON.parse(readFileSync(join(px, "plan3.json"), "utf8"));
+  ok("plan-sfx keeps a long effect out from under speech", r.status === 0 && sp3.skipped.some((s) => /under speech and the effect is 1\.6 s/.test(s.reason)) && !sp3.effects.some((e) => e.at === 26), JSON.stringify(sp3.skipped));
+  writeFileSync(join(px, "words2.json"), JSON.stringify([{ text: "talking", start: 5.0, end: 9.0 }]));
+  r = sx(["--overlays", "ov.json", "--words", "words2.json", "--out", "plan4.json"]);
+  const sp4 = JSON.parse(readFileSync(join(px, "plan4.json"), "utf8"));
+  ok("plan-sfx makes a short effect under speech quieter instead of dropping it", r.status === 0 && sp4.effects.find((e) => e.at === 6) && sp4.effects.find((e) => e.at === 6).gain_db === -20 && /quieter/.test(sp4.effects.find((e) => e.at === 6).why), JSON.stringify(sp4.effects));
+  writeFileSync(join(px, "ov2.json"), JSON.stringify({ duration: 40, cards: [{ type: "stat", at: 5, value: "1" }, { type: "stat", at: 5.5, value: "2" }] }));
+  r = sx(["--overlays", "ov2.json", "--out", "plan5.json"]);
+  ok("plan-sfx drops an effect that crowds a stronger one", JSON.parse(readFileSync(join(px, "plan5.json"), "utf8")).effects.length === 1 && /within 1\.5 s/.test(JSON.parse(readFileSync(join(px, "plan5.json"), "utf8")).skipped[0].reason));
+  writeFileSync(join(px, "tl.json"), JSON.stringify({ total_s: 30, segments: [{ kind: "video", out_start: 0 }, { kind: "image", out_start: 8 }] }));
+  r = sx(["--timeline", "tl.json", "--out", "plan6.json"]);
+  ok("plan-sfx puts a shutter on a photo cutaway", r.status === 0 && /shutter\.wav$/.test(JSON.parse(readFileSync(join(px, "plan6.json"), "utf8")).effects[0].file), r.stderr);
+  r = script("plan-sfx.mjs", ["--sfx-dir", "nowhere", "--overlays", "ov.json"], px);
+  ok("plan-sfx tells you to index the sfx folder first", r.status !== 0 && /index-sfx/.test(r.stderr), r.stderr);
+  r = sx([]);
+  ok("plan-sfx needs something to plan from", r.status !== 0 && /at least one of/.test(r.stderr), r.stderr);
+  rmSync(px, { recursive: true, force: true });
+
   // hook lab: suggest cold-open lines, build the variant with the real cut-aroll, shift the other plans
   const hw = [];
   const hsent = ["Hello and welcome to running.", "Never skip the warm up!", "I ran 21 kilometres in under 100 minutes.", "Thanks for watching, follow me."].map((x) => x.split(" "));
