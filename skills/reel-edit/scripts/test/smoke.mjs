@@ -98,7 +98,7 @@ try {
   const pj = (a, base) => { const x = script("plan-punchins.mjs", ["--spec", "work/pspec.json", "--out", "work/" + base, ...a]); return { x, d: x.status === 0 ? JSON.parse(readFileSync(join(root, "work", base + ".json"), "utf8")) : null }; };
   let pp = pj([], "pp1");
   ok("plan-punchins lands on emphasised words, one per run, spaced apart", pp.d && pp.d.effects.map((e) => e.word).join() === "huge,really,wow" && pp.d.skipped.some((s) => s.word === "here" && /within 3.5 s/.test(s.reason)), pp.x.stderr + JSON.stringify(pp.d));
-  ok("plan-punchins writes a GSAP snippet that scales the A-roll element to the chosen peak", /tl\.fromTo\("#aroll", \{ scale: 1 \}, \{ scale: 1\.06/.test(readFileSync(join(root, "work/pp1.gsap.js"), "utf8")) && pp.d.effects.every((e) => e.type === "punch-in"));
+  ok("plan-punchins writes a GSAP snippet that scales the A-roll element to the chosen peak", (() => { const g = readFileSync(join(root, "work/pp1.gsap.js"), "utf8"); return /tl\.fromTo\("#aroll-zoom", \{ scale: 1 \}, \{ scale: 1\.06/.test(g) && /tl\.set\("#aroll-zoom", \{ scale: 1, transformOrigin: "50% 40%" \}, 0\)/.test(g) && /wrapper <div/.test(g) && !/#aroll"/.test(g); })() && pp.d.effects.every((e) => e.type === "punch-in"));
   writeFileSync(join(root, "work", "ppb.json"), JSON.stringify([{ start: 5, end: 7 }]));
   writeFileSync(join(root, "work", "ppt.json"), JSON.stringify({ segments: [{ out_start: 0 }, { out_start: 12.2 }] }));
   pp = pj(["--plan", "work/ppb.json", "--timeline", "work/ppt.json"], "pp2");
@@ -450,7 +450,13 @@ try {
   writeFileSync(join(px, "words.json"), JSON.stringify([{ text: "talking", start: 24.5, end: 28.5 }]));
   r = sx(["--overlays", "ov.json", "--words", "words.json", "--max", "7", "--out", "plan3.json"]);
   const sp3 = JSON.parse(readFileSync(join(px, "plan3.json"), "utf8"));
-  ok("plan-sfx keeps a long effect out from under speech", r.status === 0 && sp3.skipped.some((s) => /under speech and the effect is 1\.6 s/.test(s.reason)) && !sp3.effects.some((e) => e.at === 26), JSON.stringify(sp3.skipped));
+  ok("plan-sfx keeps a long effect out from under speech", r.status === 0 && sp3.skipped.some((s) => /would play under speech \(24\.4 to 26 s, 1\.6 s long/.test(s.reason)) && !sp3.effects.some((e) => e.at === 26), JSON.stringify(sp3.skipped));
+  writeFileSync(join(px, "words_gap.json"), JSON.stringify([{ text: "before", start: 20, end: 23 }, { text: "after", start: 26.2, end: 28 }]));
+  r = sx(["--overlays", "ov.json", "--words", "words_gap.json", "--max", "7", "--out", "plan3b.json"]);
+  const sp3b = JSON.parse(readFileSync(join(px, "plan3b.json"), "utf8")), rz = sp3b.effects.find((e) => /riser/.test(e.file));
+  ok("plan-sfx starts a riser early so it ends on its card, and keeps it when that span is in a gap", r.status === 0 && rz && rz.at === 24.4 && /builds up to the card at 26 s/.test(rz.why), JSON.stringify(sp3b.effects.filter((e) => /riser/.test(e.file))));
+  r = sx(["--overlays", "ov.json", "--max", "7", "--out", "plan3c.json"]);
+  ok("plan-sfx warns when no words file was given so speech was not checked", r.status === 0 && /nothing was checked against speech/.test(r.stderr), r.stderr);
   writeFileSync(join(px, "words2.json"), JSON.stringify([{ text: "talking", start: 5.0, end: 9.0 }]));
   r = sx(["--overlays", "ov.json", "--words", "words2.json", "--out", "plan4.json"]);
   const sp4 = JSON.parse(readFileSync(join(px, "plan4.json"), "utf8"));

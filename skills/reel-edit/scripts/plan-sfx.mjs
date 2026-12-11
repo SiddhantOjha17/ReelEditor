@@ -50,6 +50,8 @@ const allowed = (cls) => !pack || !Array.isArray(pack.sfx_tags) || CLASSES[cls].
 
 // ---- the moments ----
 const events = [];
+// a riser is a build-up: it ends where the card lands, so it starts one riser-length earlier
+const LEAD = new Set(["riser"]);
 for (const c of ov?.cards || []) { const m = CARD[c.type]; if (m) events.push({ at: Number(c.at), cls: m[0], pri: m[1], why: `a ${c.type} card appears${c.value ? ` ("${c.value}")` : c.title ? ` ("${c.title}")` : ""}` }); }
 for (const e of rp?.effects || []) { const m = EFFECT[e.type]; if (m) events.push({ at: Number(e.at), cls: m[0], pri: m[1], why: `a ${e.type} on screen` }); }
 for (const s of tl?.segments || []) if (s.kind === "image") events.push({ at: Number(s.out_start), cls: "camera", pri: 4, why: "a photo appears as a cutaway" });
@@ -60,8 +62,17 @@ pool = pool.filter((e) => { if (!allowed(e.cls)) { skipped.push({ at: e.at, why:
 // ---- keep them out from under speech ----
 const wd = optJson("words");
 const speech = wd ? (Array.isArray(wd) ? wd : wd.words || []).map((w) => [Number(w.start), Number(w.end)]).filter((r) => r.every(Number.isFinite)) : [];
-const underSpeech = (t) => speech.some(([s, e]) => t > s + 0.15 && t < e - 0.15);
-pool = pool.filter((e) => { const f = fileFor(e.cls); if (speech.length && underSpeech(e.at) && f.duration_s > 0.3) { skipped.push({ at: e.at, why: e.why, reason: `lands under speech and the effect is ${f.duration_s} s (over 0.3 s)` }); return false; } e.quiet = speech.length && underSpeech(e.at); return true; });
+if (!speech.length) console.warn("note: no --words given, so nothing was checked against speech. Pass the cleaned words file before approving these.");
+// does any part of [a, b] sit inside a spoken word (a 0.15 s margin each side is forgiven)?
+const overlapsSpeech = (a, b) => speech.some(([s, e]) => a < e - 0.15 && b > s + 0.15);
+pool = pool.filter((e) => {
+  const f = fileFor(e.cls);
+  e.start = LEAD.has(e.cls) ? Math.max(0, e.at - f.duration_s) : e.at;
+  e.end = e.start + f.duration_s;
+  if (speech.length && overlapsSpeech(e.start, e.end) && f.duration_s > 0.3) { skipped.push({ at: e.at, why: e.why, reason: `would play under speech (${round(e.start, 2)} to ${round(e.end, 2)} s, ${f.duration_s} s long; over 0.3 s)` }); return false; }
+  e.quiet = speech.length && overlapsSpeech(e.start, e.end);
+  return true;
+});
 
 // ---- restraint: priority first, minimum spacing, a cap ----
 const max = args.opt("max", null) !== null ? args.num("max") : Math.max(1, Math.floor(duration / 8));
@@ -73,7 +84,7 @@ for (const e of [...pool].sort((a, b) => b.pri - a.pri || a.at - b.at)) {
   chosen.push(e);
 }
 chosen.sort((a, b) => a.at - b.at);
-const effects = chosen.map((e) => { const f = fileFor(e.cls), c = CLASSES[e.cls]; return { file: `${sfxDir}/${f.file}`.split("\\").join("/"), at: round(e.at, 2), gain_db: c.gain + (e.quiet ? -6 : 0), why: e.why + (e.quiet ? "; under speech, so quieter" : "") }; });
+const effects = chosen.map((e) => { const f = fileFor(e.cls), c = CLASSES[e.cls]; return { file: `${sfxDir}/${f.file}`.split("\\").join("/"), at: round(e.start, 2), gain_db: c.gain + (e.quiet ? -6 : 0), why: e.why + (e.start !== e.at ? `; builds up to the card at ${round(e.at, 2)} s` : "") + (e.quiet ? "; under speech, so quieter" : "") }; });
 const out = args.opt("out", "work/stage3/sfx_plan.proposed.json");
 ensureParent(out);
 const plan = { note: "A PROPOSAL. Show it to the person and keep only the effects they approve (see references/sfx.md). Sound is measured, never heard: have them audition with index-sfx.mjs --audition.", effects, skipped };
