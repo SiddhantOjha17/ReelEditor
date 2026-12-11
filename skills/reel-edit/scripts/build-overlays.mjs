@@ -41,11 +41,11 @@ const THEMES = {
   // the look of the original workout HUD: dark panel, accent bar on the left, condensed capitals
   "bold-hud": { font_family: "Oswald", label_font: "Oswald", panel: "rgba(10,12,16,0.8)", text: "#ffffff", muted: "#c9ced4", accent: "#FFD21F", accent_text: "#0b0d10", radius: 10, border: "left", value_size: 58, label_size: 28, upper: true, enter: "drop" },
   // white rounded card, dark text: explainers, products, recipes
-  "clean-card": { font_family: "Poppins", label_font: "Poppins", panel: "rgba(255,255,255,0.94)", text: "#14161a", muted: "#5d6470", accent: "#ff5a3c", accent_text: "#ffffff", radius: 22, border: "none", value_size: 52, label_size: 26, upper: false, enter: "rise" },
+  "clean-card": { font_family: "Poppins", label_font: "Poppins", panel: "rgba(255,255,255,0.94)", text: "#14161a", muted: "#5d6470", accent: "#ff5a3c", accent_text: "#ffffff", radius: 22, border: "none", value_size: 52, label_size: 28, upper: false, enter: "rise" },
   // frosted translucent pill, rounded type: travel, GRWM, day in the life
-  "soft-glass": { font_family: "Nunito", label_font: "Nunito", panel: "rgba(255,255,255,0.18)", text: "#ffffff", muted: "rgba(255,255,255,0.8)", accent: "#ffd9a8", accent_text: "#2b1d10", radius: 999, border: "none", value_size: 50, label_size: 26, upper: false, enter: "rise", blur: 14 },
+  "soft-glass": { font_family: "Nunito", label_font: "Nunito", panel: "rgba(26,22,32,0.38)", text: "#ffffff", muted: "rgba(255,255,255,0.92)", accent: "#ffd9a8", accent_text: "#2b1d10", radius: 999, border: "none", value_size: 50, label_size: 28, upper: false, enter: "rise", blur: 14, shadow: "0 1px 10px rgba(0,0,0,0.45)" },
   // light editorial serif, thin rule: aesthetic and quiet vlogs
-  "editorial-light": { font_family: "Playfair Display", label_font: "Lato", panel: "rgba(255,248,238,0.0)", text: "#fff8ee", muted: "rgba(255,248,238,0.82)", accent: "#fff8ee", accent_text: "#1b1713", radius: 0, border: "bottom", value_size: 56, label_size: 24, upper: false, enter: "fade", shadow: "0 2px 14px rgba(0,0,0,0.55)" },
+  "editorial-light": { font_family: "Playfair Display", label_font: "Lato", panel: "rgba(255,248,238,0.0)", text: "#fff8ee", muted: "rgba(255,248,238,0.82)", accent: "#fff8ee", accent_text: "#1b1713", radius: 0, border: "bottom", value_size: 56, label_size: 28, upper: false, enter: "fade", shadow: "0 2px 14px rgba(0,0,0,0.55)" },
 };
 const DEFAULT_ANCHOR = {
   stat: "top-left", price: "top-left", timestamp: "top-left", timer: "top-right", rating: "top-left", "product-tag": "low-left",
@@ -68,6 +68,7 @@ const spec = readJson(specFile);
 const themeName = args.opt("theme", null) ?? (typeof spec.theme === "string" ? spec.theme : "bold-hud");
 if (!THEMES[themeName]) die(`Unknown theme '${themeName}'. Choose: ${Object.keys(THEMES).join(", ")}`);
 const fileTheme = args.opt("style", null) ? readJson(args.opt("style")) : {};
+const FLOOR = 28; // reading text below this is flagged unreadable on a phone at 1080 wide
 const T = { ...THEMES[themeName], ...fileTheme, ...(spec.theme && typeof spec.theme === "object" ? spec.theme : {}) };
 const W = Number(spec.width ?? 1080), H = Number(spec.height ?? 1920);
 const DUR = Number(spec.duration);
@@ -77,6 +78,7 @@ if (!Array.isArray(spec.cards) || !spec.cards.length) die("The spec needs a non-
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
 const up = (s) => (T.upper ? String(s).toUpperCase() : String(s));
 const warnings = [];
+if (T.label_size < FLOOR) { warnings.push(`label_size ${T.label_size} is under ${FLOOR} px, which a phone cannot read: raised to ${FLOOR}.`); T.label_size = FLOOR; }
 
 // ---- spoken numbers, for the "never invent a number" check ----
 let spoken = null;
@@ -198,7 +200,7 @@ const html = `<template>
     .ov-in.t-stat, .ov-in.t-price, .ov-in.t-timestamp, .ov-in.t-rating, .ov-in.t-product-tag, .ov-in.t-timer, .ov-in.t-lower-third, .ov-in.t-chapter-title { flex-direction: column; align-items: flex-start; gap: 4px; }
     .ov-in.t-chapter-title { align-items: center; padding: 28px 44px; }
     .v { font-weight: 700; font-size: ${T.value_size}px; line-height: 1.0; letter-spacing: 0.02em; }
-    .v.sm { font-size: ${Math.round(T.value_size * 0.62)}px; line-height: 1.1; }
+    .v.sm { font-size: ${Math.max(FLOOR, Math.round(T.value_size * 0.62))}px; line-height: 1.1; }
     .v.xl { font-size: ${Math.round(T.value_size * 1.5)}px; text-align: center; }
     .l { font-family: "${T.label_font}", sans-serif; font-weight: 500; font-size: ${T.label_size}px; letter-spacing: 0.08em; color: ${T.muted}; }
     .l.was { text-decoration: line-through; }
@@ -214,7 +216,7 @@ const html = `<template>
     .tick { font-variant-numeric: tabular-nums; }
     .t-before-after { padding: 6px 26px 8px; background: ${T.panel}; }
     .t-before-after.after { background: ${T.accent}; color: ${T.accent_text}; }
-    .v.pill { font-size: ${Math.round(T.value_size * 0.55)}px; }
+    .v.pill { font-size: ${Math.max(FLOOR, Math.round(T.value_size * 0.55))}px; }
   </style>
   <div id="root" data-composition-id="overlays" data-width="${W}" data-height="${H}">
 ${items}

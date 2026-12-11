@@ -218,6 +218,17 @@ try {
     ok(`build-overlays theme ${th} uses a bundled font`, r.status === 0 && BUNDLED2.includes(fam), `font=${fam} ${r.stderr}`);
   }
 
+  // overlay text never goes under the 28 px phone-legibility floor (found by a real HyperFrames check)
+  writeFileSync(join(root, "work", "floor_spec.json"), JSON.stringify({ duration: 10, cards: [{ type: "location-stamp", at: 1, place: "Lisbon", sub: "day 1" }, { type: "price", at: 4, value: "9", label: "x" }, { type: "lower-third", at: 6, title: "Name", sub: "role" }, { type: "product-tag", at: 8, name: "Serum", detail: "d" }] }));
+  for (const th of ["bold-hud", "clean-card", "soft-glass", "editorial-light"]) {
+    r = script("build-overlays.mjs", ["work/floor_spec.json", `work/floor_${th}.html`, "--theme", th]);
+    const sizes = r.status === 0 ? [...readFileSync(join(root, `work/floor_${th}.html`), "utf8").matchAll(/(\.l|\.v\.sm|\.v\.pill) \{[^}]*?font-size: (\d+)px/g)].map((m) => Number(m[2])) : [0];
+    ok(`build-overlays theme ${th}: label and small value text are at least 28 px`, r.status === 0 && sizes.length >= 2 && Math.min(...sizes) >= 28, JSON.stringify(sizes) + r.stderr);
+  }
+  writeFileSync(join(root, "work", "tiny_theme.json"), JSON.stringify({ label_size: 18 }));
+  r = script("build-overlays.mjs", ["work/floor_spec.json", "work/floor_tiny.html", "--style", "work/tiny_theme.json"]);
+  ok("build-overlays raises a custom theme's too-small label size and says so", r.status === 0 && /label_size 18 is under 28/.test(r.stdout + r.stderr) && /\.l \{[^}]*font-size: 28px/.test(readFileSync(join(root, "work/floor_tiny.html"), "utf8")), r.stdout + r.stderr);
+
   // build-captions
   const words = [["Hello", 0.3, 0.6], ["and", 0.6, 0.8], ["welcome", 0.8, 1.2], ["to", 1.2, 1.3], ["the", 1.3, 1.4], ["run", 1.4, 1.9]].map(([text, start, end]) => ({ text, start, end }));
   writeFileSync(join(root, "work", "words.json"), JSON.stringify(words));

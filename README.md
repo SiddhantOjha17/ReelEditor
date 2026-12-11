@@ -125,7 +125,7 @@ Stated plainly so nothing here is oversold:
 - **Best-of-takes splicing and mining several reels from one long recording** are not built; `analyze-takes.mjs` only proposes cuts within takes.
 - **Face-aware reframing** of horizontal footage is not built; `make-variants.mjs` blur-fills or centre-crops.
 - **Eye-contact correction** is out of scope (only commercial tools offer it).
-- **Rendering of the newer caption presets and overlay cards through HyperFrames** is covered by tests of the generated HTML, not by a rendered check on real footage. Render one sample per pack and look at it before relying on a look.
+- **Real footage.** A synthetic 14 s project (captions, three overlay cards, punch-ins) has been through `hyperframes check`, `snapshot` and `render`, and the frames were read; no real footage and only one caption preset (`soft-lowercase`) and three card types were rendered. Render one sample per pack and look at it before relying on a look.
 - **Sound is measured, never heard**, and retention numbers are hypotheses until calibrated from your own reels.
 
 ## Status
