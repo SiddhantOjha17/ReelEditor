@@ -328,6 +328,73 @@ try {
   ok("mix-music stops when the track runs out", r.status !== 0 && /track runs out/.test(r.stderr), r.stderr);
   rmSync(ml, { recursive: true, force: true });
 
+  // hook lab: suggest cold-open lines, build the variant with the real cut-aroll, shift the other plans
+  const hw = [];
+  const hsent = ["Hello and welcome to running.", "Never skip the warm up!", "I ran 21 kilometres in under 100 minutes.", "Thanks for watching, follow me."].map((x) => x.split(" "));
+  { let k = 0; for (const s of hsent) for (const w of s) { hw.push({ text: w, start: Math.round((0.2 + k * 0.4) * 100) / 100, end: Math.round((0.5 + k * 0.4) * 100) / 100 }); k++; } }
+  writeFileSync(join(root, "work", "hook_words.json"), JSON.stringify(hw));
+  r = script("hook-lab.mjs", ["--words", "work/hook_words.json", "--suggest", "--top", "4"]);
+  const sug = r.status === 0 ? json(r).candidates : [];
+  ok("hook-lab --suggest ranks the numeric line first and the call to action last, with reasons", sug.length === 4 && /21 kilometres/.test(sug[0].text) && sug[0].why.some((w) => /number/.test(w)) && /follow me/.test(sug[3].text) && sug[3].why.some((w) => /call to action/.test(w)), JSON.stringify(sug.map((s) => [s.text, s.score])));
+  r = script("hook-lab.mjs", ["--words", "work/hook_words.json", "--source", "raw/take one (1).mp4", "--pull", "4.2,6.8", "--out", "work/hook/cold", "--text-card", "21 km in under 100 minutes", "--question", "Why skip the warm up?"]);
+  ok("hook-lab --pull writes the cold-open cut list, shifted words and variants", r.status === 0 && existsSync(join(root, "work/hook/cold.segments.json")) && existsSync(join(root, "work/hook/cold.words.json")), r.stderr);
+  const hs = JSON.parse(readFileSync(join(root, "work/hook/cold.segments.json"), "utf8")), hwds = JSON.parse(readFileSync(join(root, "work/hook/cold.words.json"), "utf8")), hsum = JSON.parse(readFileSync(join(root, "work/hook/cold.json"), "utf8"));
+  const hlen = hs[0].end - hs[0].start;
+  ok("hook-lab snaps the pulled line outward to word edges and shifts the original words by its length", Math.abs(hs[0].start - 4.16) < 0.011 && Math.abs(hs[0].end - 6.98) < 0.011 && hs[1].start === 0 && Math.abs(hwds[hwds.length - 1].start - (hw[hw.length - 1].start + hlen)) < 0.011 && hwds[0].text === "I" && hwds[0].start < 0.1, JSON.stringify([hs, hwds[0]]));
+  ok("hook-lab lists variants A to D with the text you supplied and never writes its own", hsum.variants.map((v) => v.id).join() === "A-as-recorded,B-cold-open,C-text-first,D-question" && hsum.variants[2].card.title === "21 km in under 100 minutes" && hsum.variants[3].card.title === "Why skip the warm up?");
+  r = script("cut-aroll.mjs", ["work/hook/cold.segments.json", "work/hook/cold.mp4"]);
+  ok("the cold-open cut list renders with cut-aroll.mjs to the pulled line plus the whole film", r.status === 0 && Math.abs(probe(join(root, "work/hook/cold.mp4")) - (hlen + probe(join(root, "raw", "take one (1).mp4")))) < 0.1, r.stderr);
+  r = script("hook-lab.mjs", ["--words", "work/hook_words.json", "--source", "raw/take one (1).mp4", "--pull", "4.2,5.0", "--out", "work/hook/short"]);
+  ok("hook-lab refuses a pulled line that is too short for a cold open", r.status !== 0 && /1\.2 to 6 s/.test(r.stderr), r.stderr);
+  const shiftCase = (kind, plan, check) => { writeFileSync(join(root, "work", `plan_${kind}.json`), JSON.stringify(plan)); const rr = script("hook-lab.mjs", ["--shift-plan", `work/plan_${kind}.json`, "--kind", kind, "--by", "2.8", "--out", `work/plan_${kind}.cold.json`]); ok(`hook-lab --shift-plan shifts a ${kind} plan by the cold-open length`, rr.status === 0 && check(JSON.parse(readFileSync(join(root, `work/plan_${kind}.cold.json`), "utf8"))), rr.stderr); };
+  shiftCase("broll", [{ id: "b1", start: 3, end: 5 }], (p) => p[0].start === 5.8 && p[0].end === 7.8);
+  shiftCase("overlays", { duration: 30, cards: [{ type: "stat", at: 1, value: "1" }] }, (p) => p.duration === 32.8 && p.cards[0].at === 3.8);
+  shiftCase("sfx", [{ file: "a.wav", at: 2 }], (p) => p[0].at === 4.8);
+  shiftCase("retention", { hook: { end: 3, text_on_screen_at: 0.4 }, rehooks: [{ at: 9 }], payoff: { at: 26 }, send_moment: { at: 12 }, effects: [{ type: "punch-in", at: 5 }] }, (p) => p.hook.end === 5.8 && p.hook.text_on_screen_at === 3.2 && p.rehooks[0].at === 11.8 && p.payoff.at === 28.8 && p.send_moment.at === 14.8 && p.effects[0].at === 7.8);
+  r = script("hook-lab.mjs", ["--shift-plan", "work/plan_broll.json", "--kind", "nope", "--by", "1", "--out", "work/x.json"]);
+  ok("hook-lab --shift-plan rejects an unknown kind and never overwrites without --out", r.status !== 0 && /--kind must be/.test(r.stderr) && script("hook-lab.mjs", ["--shift-plan", "work/plan_broll.json", "--kind", "broll", "--by", "1"]).status !== 0);
+
+  // analytics loop: a curve with one drop after a long hold, explained from the edit's own files, recorded and calibrated
+  const rc = mkdtempSync(join(tmpdir(), "reel-edit-rc-"));
+  const curve = [];
+  for (let t = 0; t <= 30; t++) { let v = 100; if (t > 0) v = 100 - Math.min(t, 3) * 2.5; if (t > 3) v = 92.5 - (t - 3) * 0.8; if (t >= 12) v = 92.5 - 9 * 0.8 - (Math.min(t, 15) - 12) * 5 - (t > 15 ? (t - 15) * 0.8 : 0); if (t >= 22) v += Math.min(t - 22, 2) * 2; curve.push(`${t},${v.toFixed(1)}`); }
+  writeFileSync(join(rc, "curve.csv"), "second,percent\n" + curve.join("\n"));
+  writeFileSync(join(rc, "timeline.json"), JSON.stringify({ segments: [0, 2.5, 5, 8, 16, 20, 25].map((s, i) => ({ n: i + 1, out_start: s })) }));
+  writeFileSync(join(rc, "ret.json"), JSON.stringify({ hook: { end: 3, text_on_screen_at: 0.4 }, rehooks: [{ at: 9 }], payoff: { at: 26 }, effects: [{ type: "punch-in", at: 5 }] }));
+  const rcr = (a) => script("retention-curve.mjs", a, rc);
+  r = rcr(["curve.csv", "--json", "--timeline", "timeline.json", "--retention", "ret.json"]);
+  const rres = r.status === 0 ? JSON.parse(r.stdout) : null;
+  const d0 = rres && rres.drops[0];
+  ok("retention-curve finds the one big drop at the right time", rres && rres.drops.length === 1 && d0.at_s >= 12 && d0.at_s <= 13 && d0.loss_pts >= 12, r.stderr + JSON.stringify(rres && rres.drops));
+  ok("retention-curve measures the hold before the drop from the timeline and says so as a possible reason", d0 && Math.abs(d0.gap_since_change_s - (d0.at_s - 8)) < 0.1 && /no visual change for 4\.5 s/.test(d0.possible_reasons.join(";")), JSON.stringify(d0));
+  ok("retention-curve reports the curve's shape and the re-watch bump", rres && rres.retention_at_3s_pct === 92.5 && rres.replay_bumps_s.some((x) => x >= 22 && x <= 24), JSON.stringify(rres && [rres.retention_at_3s_pct, rres.replay_bumps_s]));
+  r = rcr(["curve.csv", "--json"]);
+  ok("retention-curve without edit files locates the drop but explains nothing", r.status === 0 && typeof JSON.parse(r.stdout).edit_context === "string" && JSON.parse(r.stdout).drops[0].possible_reasons.length === 0, r.stderr);
+  r = rcr(["curve.csv", "--json", "--min-drop", "40"]);
+  ok("retention-curve finds no drop on a steady-enough threshold", r.status === 0 && JSON.parse(r.stdout).drops.length === 0);
+  r = rcr(["curve.csv", "--title", "ep1", "--timeline", "timeline.json", "--append", "docs/learnings.md", "--record", "docs/learnings.json"]);
+  rcr(["curve.csv", "--title", "ep2", "--timeline", "timeline.json", "--append", "docs/learnings.md", "--record", "docs/learnings.json"]);
+  const lm = readFileSync(join(rc, "docs", "learnings.md"), "utf8");
+  ok("retention-curve --append adds dated entries and never repeats the header or overwrites", (lm.match(/# Learnings from posted reels/g) || []).length === 1 && /### ep1/.test(lm) && /### ep2/.test(lm), lm.slice(0, 200));
+  r = rcr(["--calibrate", "docs/learnings.json"]);
+  ok("retention-curve --calibrate refuses to suggest from fewer than 3 reels", r.status === 0 && JSON.parse(r.stdout).reels === 2 && /Three or more/.test(JSON.parse(r.stdout).suggestion), r.stdout);
+  rcr(["curve.csv", "--title", "ep3", "--timeline", "timeline.json", "--record", "docs/learnings.json"]);
+  r = rcr(["--calibrate", "docs/learnings.json"]);
+  const cal = JSON.parse(r.stdout);
+  ok("retention-curve --calibrate suggests a max-gap from the creator's own drops once there are 3 reels", cal.reels === 3 && /--max-gap 3\.6/.test(cal.suggestion) && /not proof of cause/.test(cal.suggestion), r.stdout);
+  writeFileSync(join(rc, "curve01.json"), JSON.stringify(curve.map((c) => Number(c.split(",")[1]) / 100)));
+  r = rcr(["curve01.json", "--json"]);
+  ok("retention-curve reads a JSON list of shares (0-1, one per second)", r.status === 0 && JSON.parse(r.stdout).retention_at_3s_pct === 92.5, r.stderr);
+  writeFileSync(join(rc, "pct.csv"), curve.map((c, i) => `${(i / 30) * 100},${c.split(",")[1]}`).join("\n"));
+  r = rcr(["pct.csv", "--x-percent", "--duration", "30", "--json"]);
+  ok("retention-curve reads an x axis given as % of the video", r.status === 0 && Math.abs(JSON.parse(r.stdout).retention_at_3s_pct - 92.5) < 0.2, r.stderr);
+  r = rcr(["pct.csv", "--x-percent", "--json"]);
+  ok("retention-curve --x-percent without --duration is refused", r.status !== 0 && /needs --duration/.test(r.stderr));
+  writeFileSync(join(rc, "short.csv"), "0,100\n1,90\n2,80");
+  r = rcr(["short.csv"]);
+  ok("retention-curve refuses a curve with too few points", r.status !== 0 && /at least 5 points/.test(r.stderr), r.stderr);
+  rmSync(rc, { recursive: true, force: true });
+
   // packs: the fitness pack must reproduce the generic templates byte for byte (no output change for existing users)
   const ASSETS = join(SCRIPTS, "..", "assets");
   const withPack = mkdtempSync(join(tmpdir(), "reel-edit-pack-"));

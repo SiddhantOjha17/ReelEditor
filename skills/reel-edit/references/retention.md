@@ -64,6 +64,8 @@ asks for a busier style.
 
 ## 4. Calibrate from the person's own results
 
+The full routine is `analytics-loop.md` (`retention-curve.mjs`). The hook itself is worked on in `hook-lab.md`.
+
 After they post, they can send a retention-graph screenshot or CSV. Look at where viewers drop, map each drop to the edit
 decision at that timestamp (a long hold, a missing re-hook, a slow open), and write what you learn to
 `docs/learnings.md`. Next time, set the thresholds from that file instead of the defaults.

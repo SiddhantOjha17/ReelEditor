@@ -80,6 +80,8 @@ Read `editing-rules.md` first, and `docs/styleguide.md` if present. **The person
 | `apply-look.mjs <in> <out> --look <name>` | Colour look (film-warm, clean-bright, moody, mono-soft, golden) with strength, grain, vignette; FFmpeg built-ins only |
 | `mix-music.mjs <picture> <out> --music <file>` | Music-led audio: the track as the soundtrack, optional effects, loudness and limiter (no voice needed) |
 | `build-captions.mjs <spec.json> <out.html>` | Captions composition from words, chunks and a style preset |
+| `hook-lab.mjs --suggest` / `--pull S,E` | Rank cold-open lines; build the cold-open variant and its shifted words; shift other plans (`references/hook-lab.md`) |
+| `retention-curve.mjs <curve>` | After posting: where viewers left and what the edit was doing there; records learnings and calibrates thresholds (`references/analytics-loop.md`) |
 | `build-overlays.mjs <spec.json> <out.html>` | Overlay cards (stat, location stamp, timestamp, step, price, rating, timer...) from a spec and a theme (`references/overlays.md`) |
 | `mix-audio.mjs <picture> <out> --voice <file>` | Voice chain, real ducking, loudness; no-music variant; audio-only auditions |
 | `qc.mjs <export.mp4>` | Measured pass/fail table against the rules; `--retention <plan>` adds the retention and motion-budget checks (`references/retention.md`) |
