@@ -1,0 +1,54 @@
+{
+  "name": "recipe-cooking",
+  "title": "Recipe / cooking",
+  "description": "Food reels: overhead and close-up shots, ingredient and step cards, timers and kitchen sounds.",
+  "mode": "music-led",
+  "caption_preset": "soft-lowercase",
+  "overlay_theme": "clean-card",
+  "look": "clean-bright",
+  "rhythm": "steady",
+  "card_types": [
+    "step",
+    "list-item",
+    "timer",
+    "product-tag",
+    "price"
+  ],
+  "card_triggers": [
+    "an ingredient or quantity the creator gives",
+    "a step the creator describes",
+    "a time the creator states"
+  ],
+  "pace": "balanced",
+  "sfx_tags": [
+    "tick",
+    "pop",
+    "ding",
+    "whoosh",
+    "clank"
+  ],
+  "broll_vocab": [
+    "overhead",
+    "close-up",
+    "pour",
+    "chop",
+    "sizzle",
+    "stir",
+    "plating",
+    "ingredients",
+    "hands",
+    "final-dish",
+    "steam"
+  ],
+  "beat_bpm_range": [
+    70,
+    130
+  ],
+  "retention": {
+    "first_change_max": 2,
+    "rehook_every_max": 12
+  },
+  "motion_budget": {
+    "per_10s": 4
+  }
+}

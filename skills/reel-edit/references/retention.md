@@ -13,6 +13,8 @@ number "is what the algorithm wants".
 
 ## 1. Write `work/stage2/retention_plan.json` at the B-roll stop
 
+Start from the project's pack: read `<SKILL_DIR>/packs/<name>/hooks.md` for hook patterns that suit this niche, and offer the person two or three. Pick one on purpose; do not default to "hi, I'm...". Only build a hook from material the speaker said or the creator supplied.
+
 ```json
 {
   "hook":        { "end": 3, "text": "I ran 21 km in under 1:40", "text_on_screen_at": 0.4 },

@@ -1,0 +1,54 @@
+{
+  "name": "travel-vlog",
+  "title": "Travel vlog",
+  "description": "Trips, city breaks and weekends away: a music-led montage with place stamps, day counters and a warm, filmic look.",
+  "mode": "music-led",
+  "caption_preset": "lyric-sync",
+  "overlay_theme": "soft-glass",
+  "look": "golden",
+  "rhythm": "build",
+  "card_types": [
+    "location-stamp",
+    "timestamp",
+    "chapter-title",
+    "price",
+    "rating"
+  ],
+  "card_triggers": [
+    "a place the creator names",
+    "a day number or time the creator gives",
+    "a price or budget the creator states"
+  ],
+  "pace": "balanced",
+  "sfx_tags": [
+    "whoosh",
+    "shutter",
+    "riser",
+    "ding",
+    "tick"
+  ],
+  "broll_vocab": [
+    "establishing",
+    "street",
+    "food",
+    "transport",
+    "landscape",
+    "detail",
+    "people",
+    "skyline",
+    "golden-hour",
+    "doorway",
+    "market"
+  ],
+  "beat_bpm_range": [
+    80,
+    150
+  ],
+  "retention": {
+    "first_change_max": 1.5,
+    "rehook_every_max": 15
+  },
+  "motion_budget": {
+    "per_10s": 5
+  }
+}

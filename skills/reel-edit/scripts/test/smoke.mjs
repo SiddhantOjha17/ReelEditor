@@ -3,7 +3,7 @@
 // script in a throw-away project folder and checks the results. Used by CI on Windows and macOS.
 // Usage: node <SKILL_DIR>/scripts/test/smoke.mjs
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, existsSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, existsSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -338,6 +338,54 @@ try {
   ok("fitness pack rules are identical to the generic rules template", existsSync(join(withPack, "editing-rules.md")) && readFileSync(join(withPack, "editing-rules.md"), "utf8") === readFileSync(join(ASSETS, "editing-rules.template.md"), "utf8"));
   ok("fitness pack styleguide is identical to the generic styleguide template", existsSync(join(withPack, "docs", "styleguide.md")) && readFileSync(join(withPack, "docs", "styleguide.md"), "utf8") === readFileSync(join(ASSETS, "styleguide.template.md"), "utf8"));
   rmSync(withPack, { recursive: true, force: true });
+
+  // every pack must be internally consistent and agree with the scripts it configures
+  const listed = (text, re) => (text.match(re) || [, ""])[1].split("|").map((x) => x.trim()).filter(Boolean);
+  const presets = listed(script("build-captions.mjs", []).stderr, /\[--preset ([^\]]+)\]/);
+  const themes = listed(script("build-overlays.mjs", []).stderr, /\[--theme ([^\]]+)\]/);
+  const looks = script("apply-look.mjs", ["--list"]).stdout.split("\n").map((l) => l.split("\t")[0]).filter(Boolean);
+  const CARD_TYPES = ["stat", "location-stamp", "timestamp", "step", "list-item", "price", "rating", "product-tag", "timer", "lower-third", "chapter-title", "before-after"];
+  const RHYTHMS = ["steady", "build", "breathe", "drop"];
+  const ruleKeys = (md) => [...md.matchAll(/^- \*\*([^*]+?):\*\*/gm)].map((m) => m[1]);
+  const tmplRules = readFileSync(join(ASSETS, "editing-rules.template.md"), "utf8");
+  const section = (md, n) => md.split(/^## /m).find((x) => x.startsWith(n + ".")) || "";
+  const stage1Keys = ruleKeys(section(tmplRules, 3));
+  const overlayKeys = ruleKeys(section(tmplRules, 6)); // niche-specific by design (each pack rewrites its card rules)
+  const packNames = readdirSync(join(ASSETS, "..", "packs")).filter((n) => existsSync(join(ASSETS, "..", "packs", n, "pack.json")));
+  ok("there are at least six packs and the lists the scripts print are readable", packNames.length >= 6 && presets.length >= 7 && themes.length === 4 && looks.length >= 5, JSON.stringify({ packNames, presets, themes, looks }));
+  for (const name of packNames) {
+    const dir = join(ASSETS, "..", "packs", name);
+    const pj = JSON.parse(readFileSync(join(dir, "pack.json"), "utf8"));
+    const rules = readFileSync(join(dir, "editing-rules.md"), "utf8");
+    const probs = [];
+    if (pj.name !== name) probs.push("name differs from the folder");
+    if (!["talking-head", "voiceover", "music-led"].includes(pj.mode)) probs.push(`mode ${pj.mode}`);
+    if (!presets.includes(pj.caption_preset)) probs.push(`caption_preset ${pj.caption_preset}`);
+    if (pj.overlay_theme && !themes.includes(pj.overlay_theme)) probs.push(`overlay_theme ${pj.overlay_theme}`);
+    if (pj.look && !looks.includes(pj.look)) probs.push(`look ${pj.look}`);
+    if (pj.rhythm && !RHYTHMS.includes(pj.rhythm)) probs.push(`rhythm ${pj.rhythm}`);
+    if (pj.mode === "music-led" && !pj.rhythm) probs.push("a music-led pack needs a rhythm");
+    for (const c of pj.card_types || []) if (!CARD_TYPES.includes(c)) probs.push(`card type ${c}`);
+    if (!Array.isArray(pj.beat_bpm_range) || pj.beat_bpm_range.length !== 2 || !(pj.beat_bpm_range[0] < pj.beat_bpm_range[1])) probs.push("beat_bpm_range");
+    if (pj.retention && !(pj.retention.first_change_max > 0 && pj.retention.rehook_every_max > 0)) probs.push("retention");
+    if (pj.motion_budget && !(pj.motion_budget.per_10s > 0)) probs.push("motion_budget");
+    if (!(pj.description || "").length) probs.push("no description");
+    for (const f of ["styleguide.md", "hooks.md", "onboarding.md"]) if (!existsSync(join(dir, f)) || readFileSync(join(dir, f), "utf8").trim().length < 200) probs.push(`${f} missing or empty`);
+    // rules: same sections and keys as the template (section 3 is the Stage 1 section a music-led pack replaces)
+    const have = new Set(ruleKeys(rules)), want = ruleKeys(tmplRules).filter((k) => !overlayKeys.includes(k) && (pj.mode === "music-led" ? !stage1Keys.includes(k) : true));
+    // whatever a pack puts on screen, the never-invent rule must survive in its overlay section
+    if (!/never invent/i.test(section(rules, 6))) probs.push("section 6 lost the 'never invent' rule");
+    for (const k of want) if (!have.has(k)) probs.push(`rules lack "${k}"`);
+    if ((rules.match(/^## /gm) || []).length !== 9) probs.push("rules do not have 9 sections");
+    const rm = (rules.match(/^- \*\*Reel mode:\*\* (\S+)/m) || [])[1];
+    if (pj.mode === "music-led" && rm !== "music-led") probs.push("rules do not say 'Reel mode: music-led'");
+    if (pj.mode === "talking-head" && rm && rm !== "talking-head") probs.push(`rules say Reel mode ${rm}`);
+    ok(`pack ${name} is consistent with the scripts and the rules template`, probs.length === 0, probs.join("; "));
+    const pd = mkdtempSync(join(tmpdir(), "reel-edit-pk-"));
+    r = script("init-project.mjs", ["--pack", name, "--no-sfx"], pd);
+    ok(`init-project --pack ${name} works`, r.status === 0 && readFileSync(join(pd, "editing-rules.md"), "utf8") === rules && existsSync(join(pd, "docs", "pack.json")), r.stderr);
+    rmSync(pd, { recursive: true, force: true });
+  }
   const bad = mkdtempSync(join(tmpdir(), "reel-edit-badpack-"));
   r = script("init-project.mjs", ["--pack", "nope"], bad);
   ok("init-project rejects an unknown pack and leaves the folder untouched", r.status !== 0 && /Unknown pack/.test(r.stderr) && !existsSync(join(bad, "raw")), r.stderr);

@@ -1,0 +1,53 @@
+{
+  "name": "explainer-listicle",
+  "title": "Explainer / listicle",
+  "description": "Talking-head teaching reels: numbered points, a big keyword, a stat or two and fast, clear pacing. For coaches, finance, tech, health and productivity.",
+  "mode": "talking-head",
+  "caption_preset": "karaoke-word",
+  "overlay_theme": "clean-card",
+  "look": "clean-bright",
+  "rhythm": "steady",
+  "card_types": [
+    "list-item",
+    "stat",
+    "lower-third",
+    "before-after",
+    "chapter-title",
+    "price"
+  ],
+  "card_triggers": [
+    "a numbered point the speaker says",
+    "a number or statistic the speaker says",
+    "a name or title the speaker gives"
+  ],
+  "pace": "fast",
+  "sfx_tags": [
+    "tick",
+    "pop",
+    "whoosh",
+    "ding",
+    "riser"
+  ],
+  "broll_vocab": [
+    "screen-recording",
+    "diagram",
+    "hands",
+    "desk",
+    "object-closeup",
+    "notebook",
+    "phone",
+    "reaction",
+    "whiteboard"
+  ],
+  "beat_bpm_range": [
+    80,
+    150
+  ],
+  "retention": {
+    "first_change_max": 2,
+    "rehook_every_max": 10
+  },
+  "motion_budget": {
+    "per_10s": 5
+  }
+}

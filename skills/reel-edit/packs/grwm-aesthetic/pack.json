@@ -1,0 +1,53 @@
+{
+  "name": "grwm-aesthetic",
+  "title": "GRWM / aesthetic",
+  "description": "Get-ready-with-me, routines and mood reels: close detail shots, a soft film look, lowercase captions and product tags.",
+  "mode": "music-led",
+  "caption_preset": "lowercase-serif",
+  "overlay_theme": "editorial-light",
+  "look": "film-warm",
+  "rhythm": "breathe",
+  "card_types": [
+    "product-tag",
+    "timestamp",
+    "step",
+    "before-after",
+    "chapter-title"
+  ],
+  "card_triggers": [
+    "a product the creator names",
+    "a step number or time the creator gives"
+  ],
+  "pace": "calm",
+  "sfx_tags": [
+    "tick",
+    "pop",
+    "shutter",
+    "ding",
+    "whoosh"
+  ],
+  "broll_vocab": [
+    "product",
+    "texture",
+    "application",
+    "mirror",
+    "hands",
+    "close-up",
+    "getting-dressed",
+    "accessory",
+    "reveal",
+    "flat-lay",
+    "pour"
+  ],
+  "beat_bpm_range": [
+    70,
+    130
+  ],
+  "retention": {
+    "first_change_max": 2.5,
+    "rehook_every_max": 15
+  },
+  "motion_budget": {
+    "per_10s": 3
+  }
+}

@@ -1,6 +1,6 @@
 # ReelEditor
 
-A [Claude Code](https://claude.com/claude-code) skill that edits raw phone footage into a finished vertical reel. Niche **packs** tune it for a kind of reel; the `fitness` pack (running, gym, yoga, nutrition) ships today, and travel, GRWM and more are in progress. It works in three stages and stops for your approval after each one, so nothing is cut, placed or rendered behind your back. It runs the same on **Windows and Mac**.
+A [Claude Code](https://claude.com/claude-code) skill that edits raw phone footage into a finished vertical reel. Niche **packs** tune it for a kind of reel: `fitness`, `travel-vlog`, `grwm-aesthetic`, `day-in-the-life`, `recipe-cooking` and `explainer-listicle`. Talking-head reels are cut from the speech; music-led reels (travel, GRWM, food) are cut to the beat of a track. It works in three stages and stops for your approval after each one, so nothing is cut, placed or rendered behind your back. It runs the same on **Windows and Mac**.
 
 This repository holds the [`reel-edit`](skills/reel-edit) skill (formerly `fitness-edit`, which remains as a thin alias), laid out like the other public skill repositories (`skills/<name>/SKILL.md`, a `.claude-plugin/` manifest, CI under `.github/`).
 

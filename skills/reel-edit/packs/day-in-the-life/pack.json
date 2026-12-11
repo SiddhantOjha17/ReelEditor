@@ -1,0 +1,53 @@
+{
+  "name": "day-in-the-life",
+  "title": "Day in the life",
+  "description": "A day as a story: timestamps, chapters and a calm, bright montage; silent over music or with a voiceover.",
+  "mode": "music-led",
+  "caption_preset": "soft-lowercase",
+  "overlay_theme": "soft-glass",
+  "look": "clean-bright",
+  "rhythm": "breathe",
+  "card_types": [
+    "timestamp",
+    "chapter-title",
+    "lower-third",
+    "step",
+    "location-stamp"
+  ],
+  "card_triggers": [
+    "a time of day the creator gives",
+    "a place or activity the creator names"
+  ],
+  "pace": "balanced",
+  "sfx_tags": [
+    "tick",
+    "pop",
+    "whoosh",
+    "ding",
+    "shutter"
+  ],
+  "broll_vocab": [
+    "morning",
+    "commute",
+    "desk",
+    "meal",
+    "workout",
+    "outdoors",
+    "evening",
+    "screen",
+    "coffee",
+    "walking",
+    "window-light"
+  ],
+  "beat_bpm_range": [
+    70,
+    140
+  ],
+  "retention": {
+    "first_change_max": 2,
+    "rehook_every_max": 15
+  },
+  "motion_budget": {
+    "per_10s": 4
+  }
+}

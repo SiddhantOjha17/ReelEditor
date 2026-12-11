@@ -2,7 +2,9 @@
 
 Goal: turn a short conversation into this project's `editing-rules.md`, built from `assets/editing-rules.template.md`. Never overwrite an existing rules file silently: if one exists, read it, and use this page only if the person asks to change it (see "Re-running later").
 
-Run `node <SKILL_DIR>/scripts/init-project.mjs` first. It creates the folders and copies the template, without overwriting anything.
+**Pick the pack first.** Ask what kind of reel this is (or infer it from what they said) and run `node <SKILL_DIR>/scripts/init-project.mjs --list-packs`. Start the project with `--pack <name>`, then read `<SKILL_DIR>/packs/<name>/onboarding.md` and ask its niche questions in place of question 1 below. A music-led pack skips the questions about pauses, fillers and spoken language unless they will record a voiceover. With no matching pack, continue with the generic questions.
+
+Run `node <SKILL_DIR>/scripts/init-project.mjs [--pack <name>]` first. It creates the folders and copies the template, without overwriting anything.
 
 ## Ask (one short message, not an interrogation; offer a default for each)
 
