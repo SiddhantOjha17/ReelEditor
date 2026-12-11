@@ -71,7 +71,7 @@ Read `editing-rules.md` first, and `docs/styleguide.md` if present. **The person
 | `doctor.mjs` | Preflight: ffmpeg, node, npx, filters, hyperframes skill, folders, disk |
 | `init-project.mjs [--pack <name>]` | Scaffold folders, rules file, `.gitignore` (idempotent); `--pack` starts from a niche pack, `--list-packs` lists them |
 | `probe-media.mjs <folder...>` | Duration, displayed size, fps, VFR, plus a source-quality report |
-| `analyze-takes.mjs <raw...>` | Audio-measured pauses, cut points in quiet frames, fillers, repeated lines |
+| `analyze-takes.mjs <raw...>` | Audio-measured pauses, cut points in quiet frames, fillers, repeated lines (`--lang en/es/fr/de/hi`, `--filler` for the speaker's own tics) |
 | `cut-aroll.mjs <segments.json> <out.mp4>` | Render the cut list (frame-snapped, normalised; `--draft` for a fast preview) |
 | `analyze-broll.mjs <b-roll>` | Sharpness, shake and best stretches per clip |
 | `extract-frames.mjs <folder>` / `--clean` | B-roll frames and contact sheets; `--clean` only inside `work/` |
@@ -79,7 +79,8 @@ Read `editing-rules.md` first, and `docs/styleguide.md` if present. **The person
 | `cut-to-beats.mjs <plan.json> <out.mp4>` | Music-led: lay clips and photos on the beat grid (rhythm presets, slow motion, speed ramps) and render the muted montage |
 | `apply-look.mjs <in> <out> --look <name>` | Colour look (film-warm, clean-bright, moody, mono-soft, golden) with strength, grain, vignette; FFmpeg built-ins only |
 | `mix-music.mjs <picture> <out> --music <file>` | Music-led audio: the track as the soundtrack, optional effects, loudness and limiter (no voice needed) |
-| `build-captions.mjs <spec.json> <out.html>` | Captions composition from words, chunks and a style preset |
+| `build-captions.mjs <spec.json> <out.html>` | Captions composition from words, chunks and a style preset; `--glossary docs/glossary.json` fixes how names and jargon are written |
+| `plan-punchins.mjs --spec <captions_spec>` | Plan a few punch-ins on the emphasised words (spaced, clear of cutaways and cuts, within budget); writes effects for the retention plan and a GSAP snippet |
 | `hook-lab.mjs --suggest` / `--pull S,E` | Rank cold-open lines; build the cold-open variant and its shifted words; shift other plans (`references/hook-lab.md`) |
 | `retention-curve.mjs <curve>` | After posting: where viewers left and what the edit was doing there; records learnings and calibrates thresholds (`references/analytics-loop.md`) |
 | `contact-sheet.mjs <video> --out <jpg>` | One image of frames across a film (or `--hook` for the first 3 s) with a JSON of cell times: what the director's review reads (`references/review.md`) |

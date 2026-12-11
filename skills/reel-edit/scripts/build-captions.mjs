@@ -3,6 +3,7 @@
 // Replaces ad-hoc generator scripts: every creator's look is a STYLE (a preset or a JSON file), not code.
 //
 // Usage: node <SKILL_DIR>/scripts/build-captions.mjs work/stage3/captions_spec.json studio/compositions/captions.html
+//          [--glossary docs/glossary.json]   fixes how words are WRITTEN on screen (names, jargon, brands); see below
 //          [--preset clean|bold-block|minimal-shadow|lowercase-serif|soft-lowercase|karaoke-word|lyric-sync] [--style docs/caption-style.json]
 //
 // captions_spec.json:
@@ -24,7 +25,7 @@
 // Output: one composition file (mount it as the captions host, data-track-kind="captions"), plus a short report.
 // The caption rules in the hyperframes skill still apply: run `npx hyperframes check` and `snapshot` afterwards.
 // Cross-platform: Node only.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { parseArgs, die, ensureParent, readJson, round } from "./lib/common.mjs";
 
 const PRESETS = {
@@ -95,8 +96,21 @@ for (const line of lines) for (const chunk of line.split("|")) {
 if (idx !== words.length) die(`Chunks cover ${idx} of ${words.length} words. Next uncovered word: "${words[idx] && words[idx].t}". Every spoken word must be in a chunk.`);
 
 // ---- display text ----
-const reps = (spec.replace || []).map(([re, to]) => [new RegExp(re, "g"), to]);
-const disp = (t) => reps.reduce((s, [re, to]) => s.replace(re, to), t);
+// A glossary is the creator's standing list of how things are written: { "words": { "hyperframes": "HyperFrames", "vo2": "VO2" },
+// "replace": [["\\bzone two\\b", "Zone 2"]] }. "words" maps one spoken word (case and punctuation ignored) to its display form and
+// keeps the punctuation around it; "replace" is the same display-only regex list as the spec's. It changes only what is drawn,
+// never the timing or the words file. --glossary FILE, or "glossary": "docs/glossary.json" in the spec.
+const glossFile = args.opt("glossary", null) ?? spec.glossary ?? null;
+if (glossFile && !existsSync(glossFile)) die(`Glossary not found: ${glossFile}`);
+const gloss = glossFile ? readJson(glossFile) : {};
+const glossWords = new Map(Object.entries(gloss.words || {}).map(([k, v]) => [norm(k), String(v)]));
+const reps = [...(gloss.replace || []), ...(spec.replace || [])].map(([re, to]) => [new RegExp(re, "g"), to]);
+const disp = (t) => {
+  const m = t.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u);
+  const hit = m && glossWords.get(norm(m[2]));
+  const base = hit !== undefined ? m[1] + hit + m[3] : t;
+  return reps.reduce((s, [re, to]) => s.replace(re, to), base);
+};
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
 
 // ---- timing ----

@@ -10,6 +10,9 @@
 //                   Accepted shapes: [{word|text, start, end}], {words:[...]}, {segments:[{words:[...]}]}
 //   --min-pause S   pauses longer than this are cut candidates (default 0.2 s)
 //   --pad S         silence kept either side of speech at a cut (default 0.06 s)
+//   --lang en|es|fr|de|hi   which hesitation sounds count as fillers (default en). Only sounds like "um" and "äh", never real words
+//                   ("so", "este", "also" are words in some language), so nothing meaningful is proposed for removal.
+//   --filler a,b,c  add your own fillers (the speaker's tics) to the list: use it for words you have heard them overuse
 //   --levels A-B    inspect instead of analyse: print the level (dB, every 30 ms) of the FIRST file between A and B seconds,
 //                   with the noise floor and speech threshold, to check a cut point by eye. Example: --levels 14.3-16.2
 //
@@ -80,7 +83,17 @@ function loadWords(file) {
   return null;
 }
 
-const FILLER = new Set(["um", "umm", "uh", "uhh", "er", "erm", "ah", "ahh", "hmm", "mm", "mmm"]);
+// hesitation sounds per language (romanised for Hindi). Sounds only: a word that means something is never listed here.
+const HESITATION = {
+  en: ["um", "umm", "uh", "uhh", "er", "erm", "ah", "ahh", "hmm", "mm", "mmm"],
+  es: ["eh", "ehh", "em", "emm", "mm", "mmm", "hmm"],
+  fr: ["euh", "heu", "hum", "hmm", "mm"],
+  de: ["äh", "ähm", "öhm", "hm", "hmm", "mm"],
+  hi: ["umm", "um", "hmm", "uh", "aa", "aaa", "mm"],
+};
+const lang = args.opt("lang", "en");
+if (!HESITATION[lang]) die(`Unknown --lang '${lang}'. Choose: ${Object.keys(HESITATION).join(", ")}`);
+const FILLER = new Set([...HESITATION[lang], ...String(args.opt("filler", "")).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)]);
 const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}' ]/gu, "").trim();
 
 function sentencesFrom(words) {

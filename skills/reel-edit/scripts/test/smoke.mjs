@@ -69,6 +69,48 @@ try {
   const at = r.status === 0 ? json(r) : null;
   ok("analyze-takes finds the pauses between tone bursts", at && at.takes[0].pauses.filter((p) => p.kind === "between").length >= 4, r.stderr + (at ? JSON.stringify(at.takes[0].pauses) : ""));
 
+  // analyze-takes: hesitation sounds per language and the speaker's own tics (never real words by default)
+  mkdirSync(join(root, "work", "fw"), { recursive: true });
+  writeFileSync(join(root, "work", "fw", "take one (1).words.json"), JSON.stringify([["so", 0.2], ["äh", 0.6], ["basically", 1.0], ["um", 1.4], ["euh", 1.8], ["right", 2.2]].map(([text, start]) => ({ text, start, end: start + 0.2 }))));
+  const fl = (a) => { const x = script("analyze-takes.mjs", ["raw/take one (1).mp4", "--words", "work/fw", ...a]); return x.status === 0 ? json(x).takes[0].fillers.map((q) => q.word) : x.stderr; };
+  ok("analyze-takes default (en) counts only um-type sounds, not words like 'so' or 'basically'", JSON.stringify(fl([])) === '["um"]', JSON.stringify(fl([])));
+  ok("analyze-takes --lang de counts äh and --lang fr counts euh", JSON.stringify(fl(["--lang", "de"])) === '["äh"]' && JSON.stringify(fl(["--lang", "fr"])) === '["euh"]', JSON.stringify([fl(["--lang", "de"]), fl(["--lang", "fr"])]));
+  ok("analyze-takes --filler adds the speaker's own tics on top of the language list", JSON.stringify(fl(["--filler", "basically,SO"])) === '["so","basically","um"]', JSON.stringify(fl(["--filler", "basically,SO"])));
+  r = script("analyze-takes.mjs", ["raw/take one (1).mp4", "--lang", "xx"]);
+  ok("analyze-takes names the languages when given an unknown one", r.status !== 0 && /en, es, fr, de, hi/.test(r.stderr), r.stderr);
+
+  // build-captions glossary: how names and jargon are written, display only
+  writeFileSync(join(root, "work", "gloss_words.json"), JSON.stringify([["Try", 0.1, 0.3], ["hyperframes,", 0.3, 0.8], ["for", 0.8, 0.9], ["vo2", 0.9, 1.3], ["max.", 1.3, 1.7]].map(([text, start, end]) => ({ text, start, end }))));
+  writeFileSync(join(root, "work", "gloss_spec.json"), JSON.stringify({ words: "work/gloss_words.json", duration: 3, chunks: "Try hyperframes, for|vo2 max." }));
+  writeFileSync(join(root, "work", "glossary.json"), JSON.stringify({ words: { hyperframes: "HyperFrames", vo2: "VO2" }, replace: [["\\bmax\\b", "MAX"]] }));
+  r = script("build-captions.mjs", ["work/gloss_spec.json", "work/gloss.html", "--glossary", "work/glossary.json"]);
+  const gh = r.status === 0 ? readFileSync(join(root, "work/gloss.html"), "utf8") : "";
+  ok("build-captions glossary rewrites display words, keeps punctuation, and applies its replace list", r.status === 0 && gh.includes("HyperFrames,") && gh.includes(">VO2<") && gh.includes(">MAX<") && !gh.includes(">hyperframes,<"), r.stderr + gh.slice(0, 300));
+  r = script("build-captions.mjs", ["work/gloss_spec.json", "work/gloss_plain.html"]);
+  ok("build-captions without a glossary leaves the words as spoken", r.status === 0 && readFileSync(join(root, "work/gloss_plain.html"), "utf8").includes("hyperframes,"), r.stderr);
+  r = script("build-captions.mjs", ["work/gloss_spec.json", "work/gloss_x.html", "--glossary", "work/none.json"]);
+  ok("build-captions names a missing glossary", r.status !== 0 && /Glossary not found/.test(r.stderr), r.stderr);
+
+  // plan-punchins: emphasis-driven, spaced, clear of cutaways and cuts
+  const pw = [["this", 1], ["is", 1.4], ["huge", 2.0], ["and", 2.6], ["really", 6.0], ["big", 6.4], ["right", 7.0], ["here", 7.4], ["oh", 11.5], ["wow", 12.0], ["end", 12.5]].map(([text, start]) => ({ text, start, end: start + 0.3 }));
+  writeFileSync(join(root, "work", "pw.json"), JSON.stringify(pw));
+  writeFileSync(join(root, "work", "pspec.json"), JSON.stringify({ words: "work/pw.json", duration: 14, chunks: "this is *huge*|and *really big*|right *here*|oh *wow* end" }));
+  const pj = (a, base) => { const x = script("plan-punchins.mjs", ["--spec", "work/pspec.json", "--out", "work/" + base, ...a]); return { x, d: x.status === 0 ? JSON.parse(readFileSync(join(root, "work", base + ".json"), "utf8")) : null }; };
+  let pp = pj([], "pp1");
+  ok("plan-punchins lands on emphasised words, one per run, spaced apart", pp.d && pp.d.effects.map((e) => e.word).join() === "huge,really,wow" && pp.d.skipped.some((s) => s.word === "here" && /within 3.5 s/.test(s.reason)), pp.x.stderr + JSON.stringify(pp.d));
+  ok("plan-punchins writes a GSAP snippet that scales the A-roll element to the chosen peak", /tl\.fromTo\("#aroll", \{ scale: 1 \}, \{ scale: 1\.06/.test(readFileSync(join(root, "work/pp1.gsap.js"), "utf8")) && pp.d.effects.every((e) => e.type === "punch-in"));
+  writeFileSync(join(root, "work", "ppb.json"), JSON.stringify([{ start: 5, end: 7 }]));
+  writeFileSync(join(root, "work", "ppt.json"), JSON.stringify({ segments: [{ out_start: 0 }, { out_start: 12.2 }] }));
+  pp = pj(["--plan", "work/ppb.json", "--timeline", "work/ppt.json"], "pp2");
+  ok("plan-punchins keeps clear of cutaways and of A-roll cuts", pp.d && pp.d.effects.map((e) => e.word).join() === "huge,here" && pp.d.skipped.some((s) => /over a cutaway/.test(s.reason)) && pp.d.skipped.some((s) => /within 0.5 s of a cut/.test(s.reason)), JSON.stringify(pp.d));
+  pp = pj(["--budget", "1", "--spacing", "0.5"], "pp3");
+  ok("plan-punchins respects the budget per 10 s", pp.d && pp.d.effects.length === 2 && pp.d.skipped.some((s) => /over the budget of 1/.test(s.reason)), JSON.stringify(pp.d));
+  r = script("plan-punchins.mjs", ["--spec", "work/pspec.json", "--scale", "1.3"]);
+  ok("plan-punchins refuses a scale past the rules' 110%", r.status !== 0 && /1\.03 and 1\.10/.test(r.stderr), r.stderr);
+  writeFileSync(join(root, "work", "pspec2.json"), JSON.stringify({ words: "work/pw.json", duration: 14, chunks: "this is huge" }));
+  r = script("plan-punchins.mjs", ["--spec", "work/pspec2.json", "--out", "work/pp4"]);
+  ok("plan-punchins plans nothing, and says why, when no words are emphasised", r.status === 0 && /nothing to plan/.test(r.stdout) && !existsSync(join(root, "work/pp4.json")), r.stdout);
+
   // beat-grid on a 120 bpm click track
   r = ff(["-f", "lavfi", "-i", "aevalsrc='sin(2*PI*90*t)*exp(-25*mod(t,0.5))*0.8':s=44100:d=70", "-c:a", "libmp3lame", join(root, "music", "clicks 120bpm.mp3")]);
   ok("generate 120 bpm click track", r.status === 0, r.stderr);

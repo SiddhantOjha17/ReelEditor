@@ -49,3 +49,8 @@ With music, writing the no-music variant too is nearly free: say so and offer bo
 ## Revisions after delivery ("without music", "different caption style")
 
 Keep earlier exports. Save the earlier sources under `work/stage3/v<N>/` before regenerating (copy `captions_spec.json`, the caption and HUD compositions, `index.html`). Change only what was asked. A change to music or loudness needs only `mix-audio.mjs`; a caption change needs a render; export a new version number either way.
+
+## Glossary and punch-ins (optional)
+
+- **Glossary.** Names, brands and jargon the transcriber gets wrong are fixed on screen with a standing list: `docs/glossary.json` = `{ "words": { "vo2": "VO2" }, "replace": [["\\bzone two\\b", "Zone 2"]] }`, applied with `build-captions.mjs ... --glossary docs/glossary.json` (or `"glossary": "docs/glossary.json"` in the spec). It changes only what is drawn, never the timing or the words file. Add an entry whenever the person corrects a word, so it stays fixed in every later reel.
+- **Punch-ins.** `node <SKILL_DIR>/scripts/plan-punchins.mjs --spec work/stage3/captions_spec.json [--plan work/stage2/broll_plan.json] [--timeline ...]` puts a slow push (default 106%, at most 110%) on the words the captions already star, one per run of starred words, at most two per 10 s and 3.5 s apart, never over a cutaway or within 0.5 s of a cut. It writes `work/stage2/punchins.json` (copy `effects` into `retention_plan.json` so the motion budget counts them) and `punchins.gsap.js` for the A-roll element. Show the list to the person like any other proposal. Not a substitute for judgment: if a word does not deserve a push, drop it.
