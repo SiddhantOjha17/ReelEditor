@@ -79,4 +79,4 @@ Also say how many you considered and dropped, and that the person has not heard 
 
 ## Licensing
 
-The starter files are CC0 or MIT (see `sfx/SOURCES.md`). Files the person adds are theirs: do not download effects for them, and do not use a sound from a video or a streaming service.
+Where each starter file came from, and under what terms, is in `sfx/SOURCES.md`. Files the person adds are theirs: do not download effects for them, and do not use a sound from a video or a streaming service.

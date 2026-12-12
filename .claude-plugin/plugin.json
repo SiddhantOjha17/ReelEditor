@@ -2,7 +2,6 @@
   "name": "reel-editor",
   "description": "Edit talking-head and montage footage into a finished vertical reel in three approval-gated stages, with niche packs (fitness today; travel, GRWM and more planned). Windows and Mac.",
   "version": "0.4.0",
-  "license": "MIT",
   "author": { "name": "SiddhantOjha17", "url": "https://github.com/SiddhantOjha17" },
   "homepage": "https://github.com/SiddhantOjha17/ReelEditor",
   "repository": "https://github.com/SiddhantOjha17/ReelEditor"

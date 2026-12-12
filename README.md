@@ -133,4 +133,3 @@ Stated plainly so nothing here is oversold:
 - Version 0.4.0 (work in progress on `feature/reel-edit-multi-niche`). The smoke tests pass in CI on Windows, macOS and Linux. They check the scripts, not whether Claude follows the skill on each system.
 - Tested with English speech. Other languages are supported through the transcription settings, but untested.
 - Mixing needs an FFmpeg recent enough for `amix normalize=0`; `doctor.mjs` tests for it directly.
-- Licensed under the MIT License (see `LICENSE`).
