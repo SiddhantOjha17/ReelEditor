@@ -452,7 +452,7 @@ try {
   r = sx(["--overlays", "ov.json", "--out", "plan.json"]);
   const sp = r.status === 0 ? JSON.parse(readFileSync(join(px, "plan.json"), "utf8")) : null;
   ok("plan-sfx keeps to one effect per 8 s, strongest moments first", sp && sp.effects.length === 5 && sp.effects.map((e) => e.at).join() === "2,6,10,14,18" && sp.skipped.length === 2 && /over the limit of 5/.test(sp.skipped[0].reason), r.stderr + JSON.stringify(sp && sp.skipped));
-  ok("plan-sfx gives the same job the same sound (both stat cards use one file) and a different kind for a stamp", sp && sp.effects[0].file === sp.effects[1].file && /pop\.wav$/.test(sp.effects[0].file) && /shutter\.wav$/.test(sp.effects[3].file) && sp.effects.every((e) => e.why && Number.isFinite(e.gain_db)), JSON.stringify(sp && sp.effects));
+  ok("plan-sfx gives the same job the same sound (both stat cards use one file) and a different kind for a stamp", sp && sp.effects[0].file === sp.effects[1].file && /pop\.wav$/.test(sp.effects[0].file) && /shutter_single\.wav$/.test(sp.effects[3].file) && sp.effects.every((e) => e.why && Number.isFinite(e.gain_db)), JSON.stringify(sp && sp.effects));
   ok("plan-sfx says it is a proposal that needs approval", sp && /PROPOSAL/.test(sp.note) && /approve/.test(sp.note));
   writeFileSync(join(px, "pack.json"), JSON.stringify({ sfx_tags: ["tick"] }));
   r = sx(["--overlays", "ov.json", "--pack", "pack.json", "--out", "plan2.json"]);
@@ -477,7 +477,46 @@ try {
   ok("plan-sfx drops an effect that crowds a stronger one", JSON.parse(readFileSync(join(px, "plan5.json"), "utf8")).effects.length === 1 && /within 1\.5 s/.test(JSON.parse(readFileSync(join(px, "plan5.json"), "utf8")).skipped[0].reason));
   writeFileSync(join(px, "tl.json"), JSON.stringify({ total_s: 30, segments: [{ kind: "video", out_start: 0 }, { kind: "image", out_start: 8 }] }));
   r = sx(["--timeline", "tl.json", "--out", "plan6.json"]);
-  ok("plan-sfx puts a shutter on a photo cutaway", r.status === 0 && /shutter\.wav$/.test(JSON.parse(readFileSync(join(px, "plan6.json"), "utf8")).effects[0].file), r.stderr);
+  ok("plan-sfx puts a shutter on a photo cutaway", r.status === 0 && /shutter_single\.wav$/.test(JSON.parse(readFileSync(join(px, "plan6.json"), "utf8")).effects[0].file), r.stderr);
+  // the everyday sound set: every card type has its own sound, a pack falls back to a plainer one, a card can choose
+  writeFileSync(join(px, "all.json"), JSON.stringify({ duration: 120, cards: [["stat", 2], ["price", 12], ["rating", 22], ["location-stamp", 32], ["timestamp", 42], ["step", 52], ["list-item", 62], ["product-tag", 72], ["before-after", 82]].map(([type, at]) => ({ type, at, value: "1", label: "l", title: "t", n: 1, text: "x", place: "p", time: "09:00", name: "n", before: "b", after: "a" })) }));
+  r = sx(["--overlays", "all.json", "--max", "20", "--spacing", "1", "--out", "all_plan.json"]);
+  const ap = JSON.parse(readFileSync(join(px, "all_plan.json"), "utf8")), byAt = (at) => ap.effects.find((e) => e.at === at).file.split("/").pop();
+  ok("plan-sfx gives each card type its own everyday sound", r.status === 0 && [byAt(2), byAt(12), byAt(22), byAt(32), byAt(42), byAt(52), byAt(62), byAt(72), byAt(82)].join() === "pop.wav,cash_register.wav,correct_chime.wav,shutter_single.wav,keyboard_typing.wav,mouse_click.wav,paper_rustle.wav,sticker_paste.wav,swipe_wind.wav", r.stderr + JSON.stringify(ap.effects.map((e) => e.file.split("/").pop())));
+  writeFileSync(join(px, "plain_pack.json"), JSON.stringify({ sfx_tags: ["tick", "pop", "ding"] }));
+  r = sx(["--overlays", "all.json", "--pack", "plain_pack.json", "--max", "20", "--spacing", "1", "--out", "plain_plan.json"]);
+  const pp2 = JSON.parse(readFileSync(join(px, "plain_plan.json"), "utf8")), at2 = (at) => pp2.effects.find((e) => e.at === at);
+  ok("plan-sfx falls back to a plainer sound when the pack lacks the tag, and says so", r.status === 0 && /confirm_1\.wav$/.test(at2(12).file) && /not available here, so the confirm one is used/.test(at2(12).why) && /correct_chime\.wav$/.test(at2(22).file) && /pop\.wav$/.test(at2(42).file) && pp2.skipped.some((x) => x.at === 32), JSON.stringify(pp2.effects.map((e) => [e.at, e.file.split("/").pop(), e.why])) + JSON.stringify(pp2.skipped));
+  writeFileSync(join(px, "ovr.json"), JSON.stringify({ duration: 40, cards: [{ type: "stat", at: 4, value: "1", sfx: "idea" }, { type: "stat", at: 12, value: "2", sfx: "none" }, { type: "stat", at: 20, value: "3", sfx: "answer" }] }));
+  r = sx(["--overlays", "ovr.json", "--out", "ovr_plan.json"]);
+  const op = JSON.parse(readFileSync(join(px, "ovr_plan.json"), "utf8"));
+  ok("plan-sfx lets a card choose its sound or none", r.status === 0 && op.effects.length === 2 && /idea_ding\.wav$/.test(op.effects[0].file) && /answer_right\.wav$/.test(op.effects[1].file) && /you asked for the idea sound/.test(op.effects[0].why), JSON.stringify(op.effects));
+  writeFileSync(join(px, "ovr_bad.json"), JSON.stringify({ duration: 40, cards: [{ type: "stat", at: 4, value: "1", sfx: "kaboom" }] }));
+  r = sx(["--overlays", "ovr_bad.json", "--out", "ovr_bad_plan.json"]);
+  ok("plan-sfx names the classes when a card asks for an unknown sound", r.status !== 0 && /Unknown sfx class 'kaboom'/.test(r.stderr) && /idea/.test(r.stderr), r.stderr);
+  writeFileSync(join(px, "rp.json"), JSON.stringify({ send_moment: { at: 14, line: "the one mistake" } }));
+  r = sx(["--retention", "rp.json", "--duration", "30", "--out", "rp_plan.json"]);
+  ok("plan-sfx puts the light-bulb ting on the send-this moment", r.status === 0 && /idea_ding\.wav$/.test(JSON.parse(readFileSync(join(px, "rp_plan.json"), "utf8")).effects[0].file), r.stderr);
+  // consistency: every class names a kind the sfx folder has, preferred files exist, and every pack tag is one a class can use
+  r = script("plan-sfx.mjs", ["--list"], px);
+  const classes = JSON.parse(r.stdout), manifestKinds = new Set(JSON.parse(readFileSync(join(SFXDIR, "manifest.json"), "utf8")).sounds.map((x) => x.kind));
+  const vocabulary = new Set(Object.values(classes).flatMap((c) => c.tags));
+  ok("every sound class has a kind in the manifest and a preferred file that exists", Object.entries(classes).every(([n, c]) => manifestKinds.has(c.kind) && c.prefer.some((p) => existsSync(join(SFXDIR, p))) && (c.fallback || []).every((k) => classes[k])), JSON.stringify(Object.entries(classes).filter(([n, c]) => !manifestKinds.has(c.kind) || !c.prefer.some((p) => existsSync(join(SFXDIR, p)))).map(([n]) => n)));
+  const packTags = readdirSync(join(SCRIPTS, "..", "packs"), { withFileTypes: true }).filter((d) => d.isDirectory()).flatMap((d) => JSON.parse(readFileSync(join(SCRIPTS, "..", "packs", d.name, "pack.json"), "utf8")).sfx_tags.map((tag) => [d.name, tag]));
+  const stray = packTags.filter(([, tag]) => !vocabulary.has(tag) && !["clank", "hit", "riser", "whoosh"].includes(tag));
+  ok("every pack sfx tag is one the planner understands", stray.length === 0, JSON.stringify(stray));
+  // the synthesized starter sounds in assets/sfx are exactly what synth-sfx.mjs makes (the repo's own sounds cannot drift)
+  const synthOut = mkdtempSync(join(tmpdir(), "reel-edit-synth-"));
+  r = script("synth-sfx.mjs", ["--out", synthOut]);
+  const made = readdirSync(synthOut).filter((n) => n.endsWith(".wav"));
+  const same = made.filter((n) => existsSync(join(SFXDIR, n)) && readFileSync(join(SFXDIR, n)).equals(readFileSync(join(synthOut, n))));
+  ok("assets/sfx holds exactly what synth-sfx.mjs writes, all 14 generated files", r.status === 0 && made.length === 14 && same.length === 14, `${made.length} made, ${same.length} identical`);
+  const sfxInfo = Object.fromEntries(JSON.parse(readFileSync(join(SFXDIR, "manifest.json"), "utf8")).sounds.map((x) => [x.file, x]));
+  const want = { "shutter_single.wav": "camera", "idea_ding.wav": "idea", "keyboard_typing.wav": "typing", "bubble_pop.wav": "ui", "sticker_paste.wav": "sticker", "soft_button.wav": "ui", "paper_rustle.wav": "paper", "cash_register.wav": "money", "mouse_click.wav": "ui", "answer_right.wav": "confirm", "correct_chime.wav": "confirm", "swipe_wind.wav": "whoosh" };
+  const sources = readFileSync(join(SFXDIR, "SOURCES.md"), "utf8");
+  ok("every Mixkit file is listed in SOURCES.md with its Mixkit id and the licence is not called MIT or CC0", Object.keys(want).every((n) => sources.includes("`" + n + "`")) && /Mixkit Sound Effects Free License/.test(sources) && /not CC0 and not this repository/.test(sources), "");
+  ok("the new sounds are indexed with the right kind, none silent, none clipping", Object.entries(want).every(([n, k]) => sfxInfo[n] && sfxInfo[n].kind === k && sfxInfo[n].duration_s > 0.1 && sfxInfo[n].peak_db <= -2.9 && sfxInfo[n].peak_db >= -3.1 && sfxInfo[n].heard === false && sfxInfo[n].duration_s < 1.6), JSON.stringify(Object.entries(want).filter(([n, k]) => !sfxInfo[n] || sfxInfo[n].kind !== k).map(([n]) => n)));
+  rmSync(synthOut, { recursive: true, force: true });
   r = script("plan-sfx.mjs", ["--sfx-dir", "nowhere", "--overlays", "ov.json"], px);
   ok("plan-sfx tells you to index the sfx folder first", r.status !== 0 && /index-sfx/.test(r.stderr), r.stderr);
   r = sx([]);

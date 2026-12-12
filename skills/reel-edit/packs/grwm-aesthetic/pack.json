@@ -24,7 +24,12 @@
     "pop",
     "shutter",
     "ding",
-    "whoosh"
+    "whoosh",
+    "sticker",
+    "paper",
+    "click",
+    "chime",
+    "swipe"
   ],
   "broll_vocab": [
     "product",

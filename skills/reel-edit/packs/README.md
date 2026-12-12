@@ -44,7 +44,7 @@ The pack's `pack.json` is copied to the project as `docs/pack.json`; the project
 | `overlay_theme` | Optional. Default theme for `build-overlays.mjs` (`bold-hud`, `clean-card`, `soft-glass`, `editorial-light`). |
 | `card_triggers` | What the speaker has to say before a card may appear (never invent a value). |
 | `pace` | `calm`, `balanced` or `fast` (maps to the visual-change and B-roll-length values in onboarding). |
-| `sfx_tags` | Sound-effect categories worth proposing for this niche. |
+| `sfx_tags` | Sound-effect categories worth proposing for this niche. The words `plan-sfx.mjs` understands: `tick`, `pop`, `click`, `typing`, `paper`, `money`, `sticker`, `idea`, `chime`, `ding`, `shutter`, `swipe`, `whoosh`, `hit`, `riser`, `clank`. A sound the pack does not list is swapped for a plainer one (or skipped), with the reason written next to it. |
 | `broll_vocab` | Words to use when indexing B-roll for this niche. |
 | `beat_bpm_range` | `[min, max]` tempo window for `beat-grid.mjs`. |
 | `retention` | Optional. `{ "first_change_max": 2.5, "rehook_every_max": 12 }` thresholds for `qc.mjs --retention` (see `references/retention.md`). |

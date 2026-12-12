@@ -25,7 +25,11 @@
     "shutter",
     "riser",
     "ding",
-    "tick"
+    "tick",
+    "paper",
+    "swipe",
+    "typing",
+    "idea"
   ],
   "broll_vocab": [
     "establishing",

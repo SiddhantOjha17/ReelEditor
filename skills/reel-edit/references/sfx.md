@@ -26,6 +26,14 @@ An effect earns its place only when it marks something **the viewer sees**. Typi
 | A build into a reveal ("and the result…") | `riser`, then a `hit` | At most once. |
 | A milestone said out loud ("sub 1:40") | `confirm` | Light touch. |
 | A photo appears as a cutaway | `camera` (shutter) | Only if it reads as "a picture was taken", such as a before photo or a race photo. Skip it for scenery. |
+| A price or a "total spent" card | `money` (coins, `cash_register.wav`) | Only a price the person said. Falls back to a plain `confirm` if the pack lacks the tag. |
+| A rating or a checked-off step ("5/5", "done") | `confirm` (`correct_chime.wav`, `answer_right.wav`) | The same chime every time. |
+| A product tag or sticker lands | `sticker` (`sticker_paste.wav`) | A soft press, not a hit. |
+| A timestamp or a line that types in | `typing` (`keyboard_typing.wav`) | Short; the effect is 1.3 s, so keep it out from under speech. |
+| A step number or a "tap here" | `ui` (`mouse_click.wav`, `soft_button.wav`) | Mouse click for steps, soft button for list items. |
+| A list item or a note appears | `paper` (`paper_rustle.wav`) | Quiet. Good for journal and planner looks. |
+| A before/after or a section wipe | `whoosh` (`swipe_wind.wav`, softer than the whooshes) | Rare. |
+| The one line worth sending (`send_moment`) | `idea` (`idea_ding.wav`, a light-bulb ting) | At most once. |
 | A heart-rate card (`168 BPM`) | `body` (heartbeat) | One heartbeat on the card, not a looping bed. |
 | An interval or countdown said out loud ("4 x 800m", "3, 2, 1") | `timer` (beep, then `beep_go`) | Only when the speaker counts or names the set. |
 | A visible lift, drop or weight set down in B-roll (its own audio is muted) | `foley` (clank) | Match the weight: `clank_heavy` for a barbell, `clank_light` for a dumbbell. The effect must land on the visible contact. |
@@ -34,6 +42,10 @@ An effect earns its place only when it marks something **the viewer sees**. Typi
 ## Let the script draft the proposal
 
 `node <SKILL_DIR>/scripts/plan-sfx.mjs --overlays work/stage3/overlays_spec.json [--retention ...] [--timeline ...] [--words ...]` drafts a proposal from the cards, effects and photo cutaways: one effect per 8 s at most, the strongest moments first, the same sound for the same job, only the kinds the project's pack names, and nothing long under speech. It writes `work/stage3/sfx_plan.proposed.json`. **It is a proposal**: show it, let the person audition the sounds, and keep only the effects they approve before passing the list to `mix-audio.mjs` or `mix-music.mjs --sfx`.
+
+## Where the "everyday set" came from
+
+`mouse_click`, `keyboard_typing`, `paper_rustle`, `cash_register`, `bubble_pop`, `sticker_paste`, `soft_button`, `answer_right`, `correct_chime`, `idea_ding`, `shutter_single` and `swipe_wind` are Mixkit recordings, under Mixkit's own free licence (not CC0, not MIT). `assets/sfx/SOURCES.md` lists each file, its Mixkit id and the licence note. Any card can pick its own sound with `"sfx": "<class>"` (or `"none"`) in the overlays spec: `plan-sfx.mjs --list` prints the classes.
 
 ## Restraint (a balance, not a rule)
 

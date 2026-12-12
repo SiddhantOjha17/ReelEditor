@@ -4,7 +4,7 @@
 //
 // Usage: node <SKILL_DIR>/scripts/index-sfx.mjs [sfx] [--audition work/sfx_audition.wav] [--kind hit]
 //   Measures per file: duration_s, peak_db (dBFS), peak_at_s (where the loudest sample is, used to land the
-//   effect on the picture), and guesses `kind` from the file name (ui | confirm | hit | whoosh | riser | accent | camera | body | timer | foley).
+//   effect on the picture), and guesses `kind` from the file name (ui | confirm | hit | whoosh | riser | accent | camera | body | timer | foley | idea | typing | paper | money | sticker).
 //   Re-running keeps what a person set (kind, tags, note, heard) and updates only the measurements.
 //   Files whose kind cannot be told from the name are listed under needs_tag: ask the person to listen and say what they are.
 //   --audition FILE   one WAV with every file in the manifest (or only --kind K), each after a 0.6 s gap, plus FILE.txt
@@ -25,6 +25,13 @@ const GUESS = [
   [/^(beep|countdown|timer)/i, "timer"],
   [/^(clank|footstep|foley)/i, "foley"],
   [/glitch/i, "whoosh"],
+  [/^idea|bulb/i, "idea"],
+  [/(keyboard|typing|^key_)/i, "typing"],
+  [/(paper|rustle|crinkle)/i, "paper"],
+  [/(cash|money|coin|till|register)/i, "money"],
+  [/(sticker|paste|seal)/i, "sticker"],
+  [/^(answer|correct|right|chime_ok)/i, "confirm"],
+  [/^(bubble|soft_button|button|mouse)/i, "ui"],
   [/^pop/i, "ui"],
   [/^ding/i, "confirm"],
   [/^clap/i, "accent"],
