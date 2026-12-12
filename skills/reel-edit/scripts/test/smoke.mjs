@@ -544,6 +544,41 @@ try {
   ok("plan-sfx needs something to plan from", r.status !== 0 && /at least one of/.test(r.stderr), r.stderr);
   rmSync(px, { recursive: true, force: true });
 
+  // retention-curve: the same curve in the formats people actually end up with must read the same
+  const rcDir = mkdtempSync(join(tmpdir(), "reel-edit-rc-"));
+  const rcCurve = Array.from({ length: 41 }, (_, s) => { let v = 100 - s * 0.9; if (s >= 12) v -= 14 * Math.min(1, (s - 11.5) / 1.5); if (s >= 25) v -= 6 * Math.min(1, (s - 24.5) / 1.5); return +v.toFixed(2); });
+  const rcRows = rcCurve.map((p, s) => [s, p]);
+  const rcFiles = {
+    "plain.csv": "Seconds,Retention %\n" + rcRows.map(([s, p]) => s + "," + p).join("\n") + "\n",
+    "percent_strings.csv": "Time (s),Audience retention\n" + rcRows.map(([s, p]) => s + "," + p + "%").join("\n"),
+    "tabs.tsv": "second\tpercent\n" + rcRows.map(([s, p]) => s + "\t" + p).join("\n"),
+    "fractions.csv": "second,retention\n" + rcRows.map(([s, p]) => s + "," + (p / 100).toFixed(4)).join("\n"),
+    "european.csv": "Sekunde;Bindung\n" + rcRows.map(([s, p]) => s + ";" + String(p).replace(".", ",")).join("\n"),
+    "bom_crlf_quoted.csv": "\uFEFF\"Second\",\"Retention (%)\",\"Views\"\r\n" + rcRows.map(([s, p]) => s + "," + p + "," + Math.round(p * 120)).join("\r\n"),
+    "clock.csv": "Time,Retention\n" + rcRows.map(([s, p]) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + "," + p).join("\n"),
+    "array.json": JSON.stringify(rcCurve),
+    "objects.json": JSON.stringify(rcRows.map(([t2, p]) => ({ t: t2, pct: p }))),
+  };
+  for (const [n, body] of Object.entries(rcFiles)) writeFileSync(join(rcDir, n), body);
+  const rcRun = (file, extra = []) => { const x = script("retention-curve.mjs", [join(rcDir, file), "--duration", "40", "--json", ...extra]); try { return x.status === 0 ? json(x) : { error: x.stderr }; } catch { return { error: x.stdout + x.stderr }; } };
+  const refCurve = rcRun("plain.csv");
+  ok("retention-curve finds the two planted drops (12.5 s and 25.5 s) in a plain CSV", refCurve.drops && refCurve.drops.map((d) => d.at_s).join() === "12.5,25.5" && refCurve.retention_at_3s_pct === 97.3, JSON.stringify(refCurve).slice(0, 300));
+  for (const n of Object.keys(rcFiles).filter((x) => x !== "plain.csv")) {
+    const g = rcRun(n);
+    ok(`retention-curve reads ${n} the same as the plain CSV (same drops, same retention at 3 s)`, g.drops && JSON.stringify(g.drops.map((d) => [d.at_s, d.loss_pts])) === JSON.stringify(refCurve.drops.map((d) => [d.at_s, d.loss_pts])) && g.retention_at_3s_pct === 97.3, JSON.stringify(g).slice(0, 300));
+  }
+  writeFileSync(join(rcDir, "pct_of_video.csv"), "Video position (%),Absolute audience retention (%)\n" + rcRows.map(([s, p]) => (s / 40 * 100).toFixed(1) + "," + p).join("\n"));
+  const pv = rcRun("pct_of_video.csv", ["--x-percent"]);
+  ok("retention-curve reads x as a percent of the video with --x-percent", pv.drops && pv.drops.map((d) => d.at_s).join() === "12.5,25.5", JSON.stringify(pv).slice(0, 200));
+  // sparse points (typical of a curve read off a screenshot): a drop between samples 2.5 s apart must not be missed
+  const sparse = []; for (let s2 = 0; s2 <= 60; s2 += 2.5) { let v = 100 - s2 * 0.7; if (s2 >= 20) v -= 12 * Math.min(1, (s2 - 19.5) / 1.5); sparse.push([s2, +v.toFixed(1)]); }
+  writeFileSync(join(rcDir, "sparse.csv"), "second,percent\n" + sparse.map(([a, b]) => a + "," + b).join("\n"));
+  const sp5 = JSON.parse(script("retention-curve.mjs", [join(rcDir, "sparse.csv"), "--json"]).stdout);
+  ok("retention-curve does not miss a drop in sparse points, and says its resolution is coarser", sp5.drops.length === 1 && sp5.drops[0].at_s >= 19 && sp5.drops[0].at_s <= 23 && /2\.5 s apart/.test(sp5.sampling_note), JSON.stringify(sp5.drops) + sp5.sampling_note);
+  r = script("retention-curve.mjs", [join(rcDir, "plain.csv"), "--duration", "40", "--json"]);
+  ok("retention-curve gives no sampling note for per-second points", !("sampling_note" in json(r)));
+  rmSync(rcDir, { recursive: true, force: true });
+
   // hook lab: suggest cold-open lines, build the variant with the real cut-aroll, shift the other plans
   const hw = [];
   const hsent = ["Hello and welcome to running.", "Never skip the warm up!", "I ran 21 kilometres in under 100 minutes.", "Thanks for watching, follow me."].map((x) => x.split(" "));

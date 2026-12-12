@@ -15,7 +15,9 @@
 //          [--record docs/learnings.json]
 //          [--calibrate docs/learnings.json]     with no curve: suggest thresholds from the reels recorded so far (needs 3+)
 //          [--json]
-// Curve formats: CSV "second,percent" (header optional; extra columns ignored), or JSON [[s,pct],...], [{"t":..,"pct":..}] or
+// Curve formats: CSV, semicolon (decimal commas such as 97,3) or tab-separated "second,percent" (header optional; extra columns ignored;
+// the x column may also be m:ss or h:mm:ss; % signs, quotes and a BOM are fine; values 0-1 are read as shares). Points more than a
+// second apart (a curve read off a screenshot) are measured over the point spacing and the report says so. Also: CSV, or JSON [[s,pct],...], [{"t":..,"pct":..}] or
 // [pct, pct, ...] (one value per second from 0). A retention-graph SCREENSHOT is read by eye (Claude's vision): type the
 // readable points into a CSV and say in the report that they were read from an image and are approximate.
 // "Possible reasons" are structural facts (a long hold before the drop, no re-hook for N seconds, a pause in the speech) that
@@ -59,7 +61,14 @@ function readCurve(path) {
     const arr = Array.isArray(j) ? j : j.points || j.curve || [];
     pts = arr.map((p, i) => (typeof p === "number" ? { t: i, pct: p } : Array.isArray(p) ? { t: Number(p[0]), pct: Number(p[1]) } : { t: Number(p.t ?? p.time ?? p.second ?? p.s), pct: Number(p.pct ?? p.percent ?? p.retention ?? p.r) }));
   } else {
-    pts = raw.split(/\r?\n/).map((l) => l.split(/[,;\t]/).map((c) => Number(String(c).replace("%", "").trim()))).filter((c) => c.length >= 2 && c.slice(0, 2).every(Number.isFinite)).map((c) => ({ t: c[0], pct: c[1] }));
+    // the delimiter is read from the file: a ";" or tab file (spreadsheet exports in many locales) may use a decimal COMMA ("97,3"),
+    // which must not be split into two columns
+    const lines = raw.split(/\r?\n/), sample = lines.filter((l) => l.trim()).slice(0, 8);
+    const seen = (ch) => sample.reduce((n, l) => n + l.split(ch).length - 1, 0);
+    const delim = seen(";") > 0 ? ";" : seen("\t") > 0 ? "\t" : ",";
+    const clock = (c) => { const m = /^(?:(\d+):)?(\d{1,2}):(\d{2})(\.\d+)?$/.exec(String(c).replace(/^\s*"|"\s*$/g, "").trim()); return m ? Number(m[1] || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4] || 0) : null; };
+    const cell = (c) => { let x = String(c).replace(/^\s*"|"\s*$/g, "").replace("%", "").trim(); if (delim !== ",") x = x.replace(",", "."); return Number(x); };
+    pts = lines.map((l) => l.split(delim).map((c, i) => (i === 0 && clock(c) !== null ? clock(c) : cell(c)))).filter((c) => c.length >= 2 && c.slice(0, 2).every(Number.isFinite)).map((c) => ({ t: c[0], pct: c[1] }));
   }
   pts = pts.filter((p) => Number.isFinite(p.t) && Number.isFinite(p.pct)).sort((a, b) => a.t - b.t);
   if (pts.length < 5) die(`Need at least 5 points to read a curve, found ${pts.length} in ${path}.`);
@@ -83,7 +92,13 @@ const at = (t) => {
 // ---- the shape of the curve ----
 const base = at(0) || 100;
 const rel = (t) => round((at(t) / base) * 100, 1);          // retention relative to the start, so a curve that opens at 90% still reads
-const WIN = args.num("window", 1), MIN = args.num("min-drop", 4), TOP = args.num("top", 5);
+const MIN = args.num("min-drop", 4), TOP = args.num("top", 5);
+// A drop between two samples 3 s apart is spread over 3 s by interpolation, so a 1 s window would miss it. When the points are
+// sparser than the window (screenshot readings usually are), measure over the sampling interval instead, and say so.
+const gaps = pts.slice(1).map((p, i) => p.t - pts[i].t).filter((g) => g > 0).sort((a, b) => a - b);
+const spacing = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 1;
+const WIN_ASKED = args.num("window", 1), WIN = spacing > WIN_ASKED * 1.2 ? round(spacing, 2) : WIN_ASKED;
+const sparse = WIN !== WIN_ASKED;
 const grid = [];
 for (let t = 0; t + WIN <= duration + 1e-9; t += 0.5) grid.push({ t, loss: rel(t) - rel(t + WIN) });
 // merge neighbouring windows over the threshold into one drop, keep the steepest point and the total loss across it
@@ -147,6 +162,7 @@ const result = {
   retention_at_1s_pct: rel(1), retention_at_3s_pct: rel(3), retention_at_half_pct: rel(duration / 2), retention_at_end_pct: rel(duration),
   drops: described, replay_bumps_s: bumps,
   edit_context: haveEdit ? { first_visual_change_s: cs.length ? round(cs[0], 2) : null, visual_changes: cs.length, rehooks: ctx.rehooks.length, thresholds_used: { max_gap: maxGap, rehook_max: rehookMax } } : "no edit files given: drops are located but not explained",
+  ...(sparse ? { sampling_note: `The points are about ${WIN} s apart, so drops are measured over ${WIN} s windows instead of ${WIN_ASKED} s: a drop is located only to within about ${WIN} s.` } : {}),
   caveat: "A drop that lines up with an edit feature is a coincidence in one reel, not a cause. Several reels are needed (--calibrate). Retention read from a screenshot is approximate.",
 };
 

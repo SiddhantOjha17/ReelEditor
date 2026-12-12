@@ -9,7 +9,7 @@ export) and I will tell you where people left and what the edit was doing there.
 
 ## 1. Get the curve
 
-- **A CSV or JSON export**: use it as is (`second,percent`; or one value per second).
+- **A CSV or JSON export**: use it as is (`second,percent`; or one value per second). Comma, semicolon (decimal commas) and tab files, `m:ss` times, `%` signs and values from 0 to 1 are all read; `--x-percent` when the x axis is % of the video.
 - **A screenshot**: read the graph by eye, write 10 to 30 readable points into `work/analytics/<slug>_curve.csv`
   (`second,percent`), and **say in the report that the points were read from an image and are approximate**. If the graph's
   x axis is "% of the video", use `--x-percent --duration <seconds>`.
