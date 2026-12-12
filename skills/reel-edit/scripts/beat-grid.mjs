@@ -5,7 +5,7 @@
 //
 // Usage: node <SKILL_DIR>/scripts/beat-grid.mjs "music/track.mp3" [--out work/stage1/music_grid.json]
 //          [--window 20] [--hop 10] [--bpm-min 70] [--bpm-max 180] [--min-lift 1.8]
-//          [--film-length 48]            length of the film, to find an in-point with enough steady music
+//          [--film-length 48]            length of the film, to find an in-point with enough steady music (default: --to minus --from when both are given, else 48)
 //          [--from S --to E]             fit ONE grid over this part of the file (use the reliable range you chose)
 //          [--skip S]                    with --from/--to: put film t=0 on the first grid beat at or after S and list beats in film time
 //
@@ -22,7 +22,8 @@ if (!file) die('Usage: node beat-grid.mjs "music/track.mp3" [--out file] [--wind
 const WIN = args.num("window", 20), HOP = args.num("hop", 10);
 const BPM_MIN = args.num("bpm-min", 70), BPM_MAX = args.num("bpm-max", 180);
 const MIN_LIFT = args.num("min-lift", 1.8);
-const FILM = args.num("film-length", 48);
+// with --from and --to the film is exactly that stretch, so the whole-track reliability scan asks about THAT length, not the 48 s default
+const FILM = args.opt("film-length", null) !== null ? args.num("film-length") : args.opt("from", null) !== null && args.opt("to", null) !== null && args.num("to") > args.num("from") ? args.num("to") - args.num("from") : 48;
 
 // ---- onset strength envelope (100 frames per second) ----
 const SR = 16000, N = 1024, HOPS = 160, FPS = SR / HOPS, NB = 24;

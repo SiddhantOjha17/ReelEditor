@@ -51,11 +51,14 @@ const DEFAULT_ANCHOR = {
   stat: "top-left", price: "top-left", timestamp: "top-left", timer: "top-right", rating: "top-left", "product-tag": "low-left",
   "location-stamp": "top-center", step: "low-center", "list-item": "top-center", "lower-third": "low-left", "chapter-title": "center", "before-after": "top-right",
 };
-// where each anchor sits, as fractions of the frame (so other sizes still work); w = card box width fraction
+// where each anchor sits, as fractions of the frame. They keep inside the area TikTok, Reels and Shorts all leave clear, which
+// `hyperframes check` enforces on 1080x1920: y 288 to 1248 and x 120 to 888, narrowing to 780 on the right below y 840 (the action
+// rail). Rows: top at 300, mid at 634 (above the narrowing, so it may reach x 910), centre at 864, low at 902 (a card is up to
+// about 200 px tall, and the captions' low zone starts at 1030, so a low card clears them), right anchors from the low row down at 810.
 const ANCHORS = {
-  "top-left": { x: 0.0926, y: 0.1563, w: 0.5, ta: "left" }, "top-center": { x: 0.5, y: 0.1563, w: 0.84, ta: "center" }, "top-right": { x: 0.9074, y: 0.1563, w: 0.5, ta: "right" },
-  "mid-left": { x: 0.0926, y: 0.45, w: 0.5, ta: "left" }, center: { x: 0.5, y: 0.45, w: 0.84, ta: "center" }, "mid-right": { x: 0.9074, y: 0.45, w: 0.5, ta: "right" },
-  "low-left": { x: 0.0926, y: 0.62, w: 0.6, ta: "left" }, "low-center": { x: 0.5, y: 0.62, w: 0.84, ta: "center" }, "low-right": { x: 0.9074, y: 0.62, w: 0.6, ta: "right" },
+  "top-left": { x: 0.0926, y: 0.1563, w: 0.5, ta: "left" }, "top-center": { x: 0.5, y: 0.1563, w: 0.84, ta: "center" }, "top-right": { x: 0.8426, y: 0.1563, w: 0.5, ta: "right" },
+  "mid-left": { x: 0.0926, y: 0.33, w: 0.5, ta: "left" }, center: { x: 0.5, y: 0.45, w: 0.84, ta: "center" }, "mid-right": { x: 0.8426, y: 0.33, w: 0.5, ta: "right" },
+  "low-left": { x: 0.0926, y: 0.47, w: 0.6, ta: "left" }, "low-center": { x: 0.5, y: 0.47, w: 0.84, ta: "center" }, "low-right": { x: 0.75, y: 0.47, w: 0.6, ta: "right" },
 };
 const DEFAULT_DUR = { stat: 2.4, "location-stamp": 2.6, timestamp: 2.0, step: 2.6, "list-item": 2.8, price: 2.4, rating: 2.6, "product-tag": 2.6, "lower-third": 2.8, "chapter-title": 2.2, "before-after": 1.6 };
 const REQUIRED = { stat: ["value"], "location-stamp": ["place"], timestamp: ["time"], step: ["n", "text"], "list-item": ["n", "text"], price: ["value"], rating: ["label", "value"], "product-tag": ["name"], timer: ["from"], "lower-third": ["title"], "chapter-title": ["title"], "before-after": ["side"] };

@@ -10,6 +10,7 @@ Values in `[brackets]` come from `editing-rules.md`.
    - `node <SKILL_DIR>/scripts/build-captions.mjs work/stage3/captions_spec.json studio/compositions/captions.html --preset clean` (then `bold-block`, `minimal-shadow`, or `--style docs/caption-style.json`). Other presets for other kinds of reel: `lowercase-serif` (editorial, group fade), `soft-lowercase` (rounded, friendly), `karaoke-word` (the whole line shows and the spoken word lights up), `lyric-sync` (mid-frame lowercase, for music or voiceover). They use only fonts HyperFrames bundles; a handwriting font is not bundled, so it needs its own font file and `@font-face`
    - `npx hyperframes snapshot --at <t> ` after each build.
    Ask which. This is cheap; a full render per style is not. In `express` mode use the style from the rules.
+**Safe area.** `hyperframes check` warns (`outside_safe_zone`) for text outside what TikTok, Reels and Shorts all leave clear on 1080x1920: y 288 to 1248, x 120 to 888, narrowing to 780 on the right below y 840 (TikTok's action rail). The four newer caption presets put their `low` zone at y 1030 to 1220 for that reason (the three older presets keep their 1250 to 1440 zone: keep that warning on purpose or move the zone, and say which). Text is centred at 540, so below y 840 a line wider than about 480 px crosses the 780 limit: `karaoke-word` is capped at 440 px for this; for a long line, shorten the chunk or lower `max_words`. Overlay anchors already stay inside the band (a card on the `low` row ends by y 1248).
 4. Mount the file as one captions host (`data-track-kind="captions"`), as the `hyperframes` skill's `references/captions.md` describes.
 
 ## 2. Workout overlays (HUD cards)
@@ -25,7 +26,7 @@ For a feed post or YouTube, `node <SKILL_DIR>/scripts/make-variants.mjs exports/
 ## 3. Render the picture once
 
 - Draft while iterating: `npx hyperframes render -q draft -f 30 -o work/stage3/render_draft.mp4` (add `--start` and `--end` to render a stretch).
-- Final picture: `npx hyperframes render -q delivery -f 30 -o work/stage3/render_raw.mp4`. Its audio is ignored: the sound is mixed separately, so changing or dropping the music never needs another render.
+- Final picture: `npx hyperframes render -q delivery -f 30 --max-bitrate 10M -o work/stage3/render_raw.mp4`. Without the cap a 30 s reel with film grain came out at 157 MB (the mix step copies the picture untouched); with it, 36 MB, SSIM 0.974 against the uncapped render on that test clip. Measured on synthetic grainy video only: check a frame of your own export if fine texture matters. Its audio is ignored: the sound is mixed separately, so changing or dropping the music never needs another render.
 - Before rendering: `npx hyperframes check --json` (fix every error, weigh every warning), `snapshot --at` on several captions and every card, read them, and check one frame sequence across a caption group to confirm the reveal timing.
 
 ## 4. Audio

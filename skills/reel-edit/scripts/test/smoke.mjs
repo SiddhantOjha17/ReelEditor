@@ -225,6 +225,16 @@ try {
     const sizes = r.status === 0 ? [...readFileSync(join(root, `work/floor_${th}.html`), "utf8").matchAll(/(\.l|\.v\.sm|\.v\.pill) \{[^}]*?font-size: (\d+)px/g)].map((m) => Number(m[2])) : [0];
     ok(`build-overlays theme ${th}: label and small value text are at least 28 px`, r.status === 0 && sizes.length >= 2 && Math.min(...sizes) >= 28, JSON.stringify(sizes) + r.stderr);
   }
+  // every anchor keeps cards inside the band the platforms leave clear on 1080x1920 (y 288-1248, x 120-888, right edge 780 below y 840)
+  const allAnchors = ["top-left", "top-center", "top-right", "mid-left", "center", "mid-right", "low-left", "low-center", "low-right"];
+  writeFileSync(join(root, "work", "anchor_spec.json"), JSON.stringify({ duration: 30, cards: allAnchors.map((a, i) => ({ type: "stat", at: 1 + i * 3, value: "1", label: "l", anchor: a })) }));
+  r = script("build-overlays.mjs", ["work/anchor_spec.json", "work/anchors.html"]);
+  const anchorHtml = r.status === 0 ? readFileSync(join(root, "work/anchors.html"), "utf8") : "";
+  const geo = Object.fromEntries([...anchorHtml.matchAll(/\.ov-([a-z-]+) \{ left: (\d+)px; top: (\d+)px; width: (\d+)px; text-align: (\w+)/g)].map((m) => [m[1], { left: +m[2], top: +m[3], width: +m[4], ta: m[5] }]));
+  const offBand = allAnchors.filter((a) => { const g = geo[a]; if (!g) return true; const right = g.left + g.width, tall = 200; return g.top < 288 || g.top + tall > 1248 || (g.ta === "right" && right > (g.top + tall > 840 ? 810 : 910)) || (g.ta === "left" && g.left < 100); });
+  ok("build-overlays: all nine anchors keep cards inside the platform-safe band", r.status === 0 && Object.keys(geo).length === 9 && offBand.length === 0, JSON.stringify(offBand) + JSON.stringify(geo));
+  const lowTop = geo["low-center"] ? geo["low-center"].top : 0;
+  ok("build-overlays: a low-row card clears the newer caption presets' low zone (which starts at y 1030)", lowTop > 0 && lowTop + 120 <= 1030, String(lowTop));
   writeFileSync(join(root, "work", "tiny_theme.json"), JSON.stringify({ label_size: 18 }));
   r = script("build-overlays.mjs", ["work/floor_spec.json", "work/floor_tiny.html", "--style", "work/tiny_theme.json"]);
   ok("build-overlays raises a custom theme's too-small label size and says so", r.status === 0 && /label_size 18 is under 28/.test(r.stdout + r.stderr) && /\.l \{[^}]*font-size: 28px/.test(readFileSync(join(root, "work/floor_tiny.html"), "utf8")), r.stdout + r.stderr);
@@ -251,6 +261,15 @@ try {
   ok("lyric-sync defaults to the middle zone", /class="clip cap cap-mid"/.test(readFileSync(join(root, "work", "captions_lyric.html"), "utf8")));
   r = script("build-captions.mjs", ["work/captions_spec.json", "work/x.html", "--preset", "nope"]);
   ok("build-captions names every preset when given an unknown one", r.status !== 0 && /karaoke-word/.test(r.stderr) && /clean/.test(r.stderr), r.stderr);
+  // the four newer caption presets sit inside the band; karaoke-word is narrow enough for TikTok's right rail
+  for (const p of ["lowercase-serif", "soft-lowercase", "karaoke-word", "lyric-sync"]) {
+    r = script("build-captions.mjs", ["work/captions_spec.json", `work/zone_${p}.html`, "--preset", p]);
+    const zh = r.status === 0 ? readFileSync(join(root, `work/zone_${p}.html`), "utf8") : "";
+    const tops = [...zh.matchAll(/top: (\d+)px; height: (\d+)px/g)].map((m) => +m[1] + +m[2]);
+    ok(`build-captions ${p}: its caption zone ends by y 1248`, r.status === 0 && tops.length > 0 && Math.max(...tops) <= 1248, JSON.stringify(tops) + r.stderr);
+  }
+  r = script("build-captions.mjs", ["work/captions_spec.json", "work/zone_old.html", "--preset", "bold-block"]);
+  ok("build-captions: the older presets keep their 1250 to 1440 zone (unchanged, on purpose)", r.status === 0 && /top: 1250px; height: 190px/.test(readFileSync(join(root, "work/zone_old.html"), "utf8")), r.stderr);
   writeFileSync(join(root, "work", "bad_spec.json"), JSON.stringify({ words: "work/words.json", duration: 3, chunks: "Hello and *welcome*|to a run" }));
   r = script("build-captions.mjs", ["work/bad_spec.json", "work/bad.html"]);
   ok("build-captions rejects chunks that do not match the transcript", r.status !== 0 && /does not match/.test(r.stderr));
@@ -310,6 +329,8 @@ try {
   ff(["-f", "lavfi", "-i", "testsrc2=size=360x640:rate=60:duration=6", "-pix_fmt", "yuv420p", join(ml, "b-roll", "b60.mp4")]);
   ff(["-f", "lavfi", "-i", "smptebars=size=720x1280:rate=30:duration=5", "-pix_fmt", "yuv420p", join(ml, "b-roll", "c.mp4")]);
   ff(["-f", "lavfi", "-i", "testsrc2=size=720x1280:rate=1", "-frames:v", "1", join(ml, "b-roll", "p.jpg")]);
+  r = mlr("beat-grid.mjs", ["music/click.mp3", "--from", "0", "--to", "28", "--skip", "0", "--out", "work/grid_default_len.json"]);
+  ok("beat-grid with --from/--to and no --film-length scans for that stretch's length, not a 48 s default", r.status === 0 && JSON.parse(readFileSync(join(ml, "work/grid_default_len.json"), "utf8")).params.film_length_s === 28, r.stderr);
   r = mlr("beat-grid.mjs", ["music/click.mp3", "--from", "0", "--to", "28", "--skip", "0", "--film-length", "20", "--out", "work/grid.json"]);
   const grid = existsSync(join(ml, "work", "grid.json")) ? JSON.parse(readFileSync(join(ml, "work", "grid.json"), "utf8")) : null;
   ok("beat-grid finds 120 bpm on the click track", grid && grid.grid && Math.abs(grid.grid.bpm - 120) < 0.5 && grid.grid.max_abs_drift_ms <= 20, r.stderr);

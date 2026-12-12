@@ -38,13 +38,13 @@ const PRESETS = {
   // Presets below use only fonts HyperFrames bundles (references/format.md of the hyperframes skill), so they resolve with no
   // @font-face. A handwriting face is NOT bundled: for one, ship the font file and pass its name with --style.
   // editorial lowercase serif, soft shadow, group fade: GRWM, aesthetic, slow travel
-  "lowercase-serif": { font_family: "Playfair Display", font_weight: 500, uppercase: false, lowercase: true, size: 64, hero_size: 84, min_size: 38, color: "#fff8ee", stroke_px: 0, stroke_color: "transparent", shadow: "0 2px 14px rgba(0,0,0,0.5)", emphasis: "none", accent: "#fff8ee", accent_text: "#fff8ee", reveal: "group" },
+  "lowercase-serif": { zones: { low: { top: 1030, height: 190 } }, font_family: "Playfair Display", font_weight: 500, uppercase: false, lowercase: true, size: 64, hero_size: 84, min_size: 38, color: "#fff8ee", stroke_px: 0, stroke_color: "transparent", shadow: "0 2px 14px rgba(0,0,0,0.5)", emphasis: "none", accent: "#fff8ee", accent_text: "#fff8ee", reveal: "group" },
   // rounded, friendly lowercase: day-in-the-life, cosy vlogs
-  "soft-lowercase": { font_family: "Nunito", font_weight: 700, uppercase: false, lowercase: true, size: 64, hero_size: 82, min_size: 38, color: "#ffffff", stroke_px: 0, stroke_color: "transparent", shadow: "0 3px 12px rgba(0,0,0,0.5)", emphasis: "color", accent: "#ffd9a8", accent_text: "#ffd9a8", reveal: "word" },
+  "soft-lowercase": { zones: { low: { top: 1030, height: 190 } }, font_family: "Nunito", font_weight: 700, uppercase: false, lowercase: true, size: 64, hero_size: 82, min_size: 38, color: "#ffffff", stroke_px: 0, stroke_color: "transparent", shadow: "0 3px 12px rgba(0,0,0,0.5)", emphasis: "color", accent: "#ffd9a8", accent_text: "#ffd9a8", reveal: "word" },
   // every word of a group is visible at once and the spoken word lights up: storytime, explainers, lyric-style talk
-  "karaoke-word": { font_family: "Montserrat", font_weight: 800, uppercase: true, size: 72, hero_size: 92, min_size: 40, color: "rgba(255,255,255,0.62)", stroke_px: 8, stroke_color: "rgba(8,10,14,0.92)", shadow: "0 6px 18px rgba(0,0,0,0.42)", emphasis: "none", accent: "#FFFFFF", accent_text: "#FFFFFF", reveal: "karaoke", active_color: "#FFFFFF" },
+  "karaoke-word": { zones: { low: { top: 1030, height: 190 } }, max_width: 440, font_family: "Montserrat", font_weight: 800, uppercase: true, size: 72, hero_size: 92, min_size: 40, color: "rgba(255,255,255,0.62)", stroke_px: 8, stroke_color: "rgba(8,10,14,0.92)", shadow: "0 6px 18px rgba(0,0,0,0.42)", emphasis: "none", accent: "#FFFFFF", accent_text: "#FFFFFF", reveal: "karaoke", active_color: "#FFFFFF" },
   // whole line fades in mid-frame, lowercase: captions timed to music or a voiceover rather than a face
-  "lyric-sync": { font_family: "Outfit", font_weight: 600, uppercase: false, lowercase: true, size: 70, hero_size: 90, min_size: 40, color: "#ffffff", stroke_px: 0, stroke_color: "transparent", shadow: "0 3px 16px rgba(0,0,0,0.55)", emphasis: "none", accent: "#ffffff", accent_text: "#ffffff", reveal: "group", default_zone: "mid" },
+  "lyric-sync": { zones: { low: { top: 1030, height: 190 } }, font_family: "Outfit", font_weight: 600, uppercase: false, lowercase: true, size: 70, hero_size: 90, min_size: 40, color: "#ffffff", stroke_px: 0, stroke_color: "transparent", shadow: "0 3px 16px rgba(0,0,0,0.55)", emphasis: "none", accent: "#ffffff", accent_text: "#ffffff", reveal: "group", default_zone: "mid" },
 };
 const DEFAULTS = {
   width: 1080, height: 1920, max_width: 880, default_zone: "low", max_words: 4,
@@ -59,7 +59,7 @@ const presetName = args.opt("preset", "clean");
 if (!PRESETS[presetName]) die(`Unknown preset '${presetName}'. Choose: ${Object.keys(PRESETS).join(", ")}`);
 const fileStyle = args.opt("style", null) ? readJson(args.opt("style")) : {};
 const style = { ...DEFAULTS, ...PRESETS[presetName], ...fileStyle, ...(spec.style || {}) };
-style.zones = { ...DEFAULTS.zones, ...(fileStyle.zones || {}), ...((spec.style && spec.style.zones) || {}) };
+style.zones = { ...DEFAULTS.zones, ...(PRESETS[presetName].zones || {}), ...(fileStyle.zones || {}), ...((spec.style && spec.style.zones) || {}) };
 const W = style.width, H = style.height;
 
 // ---- words ----
