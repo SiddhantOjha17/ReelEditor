@@ -121,7 +121,7 @@ It generates its own clips with FFmpeg (including a file name with spaces and pa
 
 Stated plainly so nothing here is oversold:
 
-- **Text behind the subject** (captions between the person and the background) needs a per-frame person matte, which means a model runtime. The candidates have trade-offs (MediaPipe is coarse, Robust Video Matting is GPLv3, MatAnyone's licence is unconfirmed), so it is not shipped. It would be an opt-in add-on, kept outside the Node-and-FFmpeg core.
+- **Text behind the subject** is an opt-in add-on, not part of the Node-and-FFmpeg core: `matte-subject.mjs --setup --yes` installs Python packages and the Robust Video Matting model (GPL-3.0, downloaded from its authors, not included in this repo) into `~/.reel-edit/matting`; `build-text-behind.mjs` then builds the title. Tested on one talking-head clip (the `resnet50` model gave a clean, steady matte; the small `mobilenetv3` model failed on a pale wall). Two people, a moving camera and a busy background are untested. See `references/text-behind-subject.md`.
 - **Best-of-takes splicing and mining several reels from one long recording** are not built; `analyze-takes.mjs` only proposes cuts within takes.
 - **Face-aware reframing** of horizontal footage is not built; `make-variants.mjs` blur-fills or centre-crops.
 - **Eye-contact correction** is out of scope (only commercial tools offer it).

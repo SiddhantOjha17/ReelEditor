@@ -19,12 +19,15 @@ export) and I will tell you where people left and what the edit was doing there.
 ```
 node <SKILL_DIR>/scripts/retention-curve.mjs work/analytics/<slug>_curve.csv --title "<slug> v1" --duration <s> \
   --timeline work/stage1/aroll_clean.timeline.json --plan work/stage2/broll_plan.json \
-  --retention work/stage2/retention_plan.json --overlays work/stage3/overlays_spec.json --words work/stage1/aroll_clean.words.json \
-  --append docs/learnings.md --record docs/learnings.json
+  --retention work/stage2/retention_plan.json --overlays work/stage3/overlays_spec.json --words work/stage1/aroll_clean.words.json
 ```
 
+**Run it without `--append`/`--record` first, show the person what it found, and add those two flags (a second run) only once they
+agree the entry should be kept.** `docs/learnings.md` shapes later edits, so a finding goes in only with their yes, and it is
+correlation from one reel, not a cause: say that when you show it.
+
 For a music-led reel pass `--timeline work/stage2/montage.timeline.json`. Give it every file the edit used: the more it
-has, the more each drop can be explained. It prints, and appends to `docs/learnings.md`:
+has, the more each drop can be explained. It prints (and, on the second run, appends to `docs/learnings.md`):
 
 - the retention at 1 s, 3 s, the halfway point and the end (relative to the start);
 - the biggest drops (a loss of `--min-drop` points or more within `--window` seconds), each with the words spoken near it,

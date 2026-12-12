@@ -3,7 +3,8 @@
 // Usage (from the project root): node <SKILL_DIR>/scripts/doctor.mjs [--json]
 // Exit code 0 when every REQUIRED check passes, 1 otherwise. Never installs anything.
 import { existsSync, statfsSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { npx, parseArgs, SKILL_REL } from "./lib/common.mjs";
 import { homedir } from "node:os";
@@ -57,6 +58,12 @@ try {
 // Project layout
 for (const d of ["raw", "b-roll", "music", "sfx", "exports", "work", "docs"]) {
   add(`folder ${d}/`, existsSync(d), existsSync(d) ? "present" : "missing", `Run: node ${SKILL_REL}/scripts/init-project.mjs`, false);
+}
+// optional add-on: text behind the subject (Python + a downloaded matting model). Never required.
+{
+  const m = spawnSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), "matte-subject.mjs"), "--check"], { encoding: "utf8" });
+  let st = null; try { st = JSON.parse(m.stdout); } catch { /* reported below */ }
+  add("text-behind-subject add-on (optional)", !!(st && st.installed), st ? (st.installed ? `installed in ${st.folder}` : `not installed (Python for it: ${st.python_available ?? "none found, 3.10 to 3.13 needed"})`) : "could not check", "Optional: only for titles that sit behind the person. Install with: node " + SKILL_REL + "/scripts/matte-subject.mjs --setup --yes", false);
 }
 add("editing-rules.md", existsSync("editing-rules.md"), "project rules", "Missing: the skill will run first-run onboarding and create it from the template", false);
 

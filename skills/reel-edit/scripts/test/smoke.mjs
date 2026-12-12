@@ -715,5 +715,58 @@ try {
 } finally {
   rmSync(root, { recursive: true, force: true });
 }
+// ---- text-behind-subject add-on (opt-in; the model itself is never in CI, so only the parts around it are tested) ----
+{
+  const tbsDir = mkdtempSync(join(tmpdir(), "reel-edit-tbs-"));
+  const noAddon = join(tbsDir, "no-addon");
+  const envRun = (name, argv, env = {}) => spawnSync(process.execPath, [join(SCRIPTS, name), ...argv], { cwd: tbsDir, encoding: "utf8", env: { ...process.env, REEL_EDIT_MATTING_DIR: noAddon, ...env } });
+  let q = envRun("matte-subject.mjs", ["--check"]);
+  ok("matte-subject --check reports 'not installed' as JSON and exits 0 when the add-on is absent", q.status === 0 && JSON.parse(q.stdout).installed === false, q.stdout + q.stderr);
+  q = envRun("matte-subject.mjs", ["--setup"]);
+  ok("matte-subject --setup without --yes downloads nothing, prints the licence note and exits 2", q.status === 2 && /GPL-3\.0/.test(q.stdout) && /does not include it/.test(q.stdout) && !existsSync(join(noAddon, "models")) && !existsSync(join(noAddon, "venv")), q.stdout + q.stderr);
+  const clip = join(tbsDir, "clip.mp4");
+  spawnSync("ffmpeg", ["-nostdin", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0xd8d2c8:s=270x480:r=30:d=2", "-pix_fmt", "yuv420p", clip]);
+  q = envRun("matte-subject.mjs", [clip, "--out-dir", join(tbsDir, "m")]);
+  ok("matte-subject on a clip without the add-on explains how to install it and exits 3", q.status === 3 && /--setup --yes/.test(q.stderr), q.stderr);
+  q = envRun("matte-subject.mjs", [clip, "--model", "bogus"]);
+  ok("matte-subject refuses an unknown --model", q.status !== 0 && /resnet50/.test(q.stderr), q.stderr);
+
+  // licence hygiene: the repo carries our own runner but never the model or any torch/GPL code
+  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.name === "node_modules" || e.name === ".git" ? [] : e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
+  const all = walk(join(SCRIPTS, "..", "..", ".."));
+  ok("no model weights are committed (.onnx/.pth/.pt/.torchscript/.mlmodel)", !all.some((f) => /\.(onnx|pth|pt|torchscript|mlmodel|safetensors)$/i.test(f)), all.filter((f) => /\.(onnx|pth|pt|torchscript|mlmodel)$/i.test(f)).join(", "));
+  const runnerSrc = readFileSync(join(SCRIPTS, "matting", "rvm_runner.py"), "utf8");
+  ok("rvm_runner.py is our own code over onnxruntime: no torch, and it says the model is downloaded, not included", !/import torch|from torch/.test(runnerSrc) && /does NOT contain/.test(runnerSrc));
+  const setupSrc = readFileSync(join(SCRIPTS, "matte-subject.mjs"), "utf8");
+  ok("matte-subject pins a SHA-256 for each downloadable model and verifies it", (setupSrc.match(/sha256: "[0-9a-f]{64}"/g) || []).length === 2 && /does not match the expected checksum/.test(setupSrc));
+
+  // build-text-behind: a synthetic matte (a white "head" block starting at a known row) and a dark and a bright picture
+  const matte = join(tbsDir, "matte.mp4");
+  spawnSync("ffmpeg", ["-nostdin", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=270x480:r=30:d=2", "-vf", "drawbox=x=70:y=190:w=130:h=290:color=white:t=fill", "-pix_fmt", "yuv420p", matte]);
+  const dark = join(tbsDir, "dark.mp4");
+  spawnSync("ffmpeg", ["-nostdin", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0x202428:s=270x480:r=30:d=2", "-pix_fmt", "yuv420p", dark]);
+  const tb = (argv) => spawnSync(process.execPath, [join(SCRIPTS, "build-text-behind.mjs"), ...argv], { cwd: tbsDir, encoding: "utf8" });
+  let r2 = tb([join(tbsDir, "c", "tbs.html"), "--text", "STAY|HARD", "--matte", matte, "--clip", clip, "--from", "0.3", "--to", "1.8", "--duration", "2"]);
+  const j2 = r2.status === 0 ? JSON.parse(r2.stdout) : {};
+  ok("build-text-behind measures where the head starts from the matte (row 190 of 480 = 0.396)", Math.abs(j2.head_top_fraction - 0.396) < 0.02, r2.stdout + r2.stderr);
+  ok("build-text-behind keeps the block inside y 288 to 1248 and reaches below the top of the head", j2.top >= 288 && j2.top + j2.block_height <= 1248 && j2.top < 0.396 * 1920 && j2.top + j2.block_height > 0.396 * 1920, JSON.stringify(j2));
+  ok("build-text-behind picks dark text on a bright picture and says why", /dark text/.test(j2.color_reason || "") && /color: #0b0d10/.test(readFileSync(join(tbsDir, "c", "tbs.html"), "utf8")), j2.color_reason);
+  r2 = tb([join(tbsDir, "c", "tbs2.html"), "--text", "WAKE UP", "--matte", matte, "--clip", dark, "--from", "0.3", "--to", "1.8"]);
+  ok("build-text-behind picks white text on a dark picture", r2.status === 0 && /color: #ffffff/.test(readFileSync(join(tbsDir, "c", "tbs2.html"), "utf8")), r2.stderr);
+  const html2 = readFileSync(join(tbsDir, "c", "tbs.html"), "utf8");
+  const boxW = Number((/#tbs-text \{[^}]*width: (\d+)px/.exec(html2) || [])[1]);
+  ok("build-text-behind: a tall block that crosses y 840 gets the narrow box that clears TikTok's buttons (left + width <= 780 when centred, so <= 480 wide)", boxW > 0 && boxW <= 480, String(boxW));
+  r2 = tb([join(tbsDir, "c", "tbs3.html"), "--text", "STAY|HARD", "--matte", matte, "--clip", clip, "--from", "0.3", "--to", "1.8", "--wide"]);
+  ok("build-text-behind --wide marks the text as deliberately outside the platform-safe area", r2.status === 0 && /data-layout-allow-safe-zone/.test(readFileSync(join(tbsDir, "c", "tbs3.html"), "utf8")), r2.stderr);
+  r2 = tb(["compositions/tbs.html", "--text", "STAY|HARD", "--matte", matte, "--clip", clip, "--from", "0.3", "--to", "1.8", "--duration", "2"]);
+  const j3 = r2.status === 0 ? JSON.parse(r2.stdout) : {};
+  ok("build-text-behind prints the three layers in stacking order: picture, text, then the subject on top", (() => { const m = j3.mount_in_index_html || []; return m.length === 3 && /<video id="pic"/.test(m[0]) && /data-composition-src="compositions\/tbs\.html"/.test(m[1]) && /<video id="subject"/.test(m[2]) && /data-track-index="0"/.test(m[0]) && /data-track-index="2"/.test(m[1]) && /data-track-index="3"/.test(m[2]); })(), JSON.stringify(j3.mount_in_index_html) + r2.stderr);
+  r2 = tb([join(tbsDir, "c", "x.html"), "--text", "X", "--animate", "spin"]);
+  ok("build-text-behind refuses an unknown --animate", r2.status !== 0 && /rise, fade or pop/.test(r2.stderr), r2.stderr);
+  r2 = tb([join(tbsDir, "c", "x.html")]);
+  ok("build-text-behind needs --text", r2.status !== 0 && /Usage/.test(r2.stderr), r2.stderr);
+  rmSync(tbsDir, { recursive: true, force: true });
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

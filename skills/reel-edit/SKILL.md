@@ -87,6 +87,7 @@ Read `editing-rules.md` first, and `docs/styleguide.md` if present. **The person
 | `style-dna.mjs <video> [--ref a.mp4]` | Measure a video's pace, look and loudness as numbers; compare your export to a reference (`references/style-reference.md`) |
 | `plan-sfx.mjs --overlays <spec>` | Propose a few sound effects on visible moments, restrained and consistent (a proposal for approval; `references/sfx.md`) |
 | `make-variants.mjs <export>` | Cross-post formats (4:5, 1:1, 16:9, 9:16) from one export, blur-fill or crop, never overwriting |
+| `matte-subject.mjs <clip>` / `build-text-behind.mjs <out.html>` | Opt-in: a title that sits behind the person (needs `--setup --yes` once: Python and a downloaded matting model; `references/text-behind-subject.md`) |
 | `build-overlays.mjs <spec.json> <out.html>` | Overlay cards (stat, location stamp, timestamp, step, price, rating, timer...) from a spec and a theme (`references/overlays.md`) |
 | `mix-audio.mjs <picture> <out> --voice <file>` | Voice chain, real ducking, loudness; no-music variant; audio-only auditions |
 | `qc.mjs <export.mp4>` | Measured pass/fail table against the rules; `--retention <plan>` adds the retention and motion-budget checks (`references/retention.md`) |

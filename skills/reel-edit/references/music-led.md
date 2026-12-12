@@ -62,6 +62,7 @@ Grade the montage, before text and cards go on:
 
 ```
 node <SKILL_DIR>/scripts/apply-look.mjs work/stage2/montage.mp4 work/stage2/montage_look.mp4 --look film-warm --grain 8 --vignette 0.4 --strength 0.85
+# say in the report that the look was judged from still frames (a contact sheet), not watched in motion
 ```
 
 Looks: `film-warm`, `clean-bright`, `moody`, `mono-soft`, `golden`. `--list` shows them. Keep it recognisable as the
