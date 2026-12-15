@@ -8,10 +8,10 @@ checked and what was not.
 ## 1. Gather
 
 ```
-node <SKILL_DIR>/scripts/contact-sheet.mjs exports/<slug>_v1.mp4 --out work/review/sheet.jpg --count 24 [--cuts work/stage1/aroll_clean.timeline.json]
-node <SKILL_DIR>/scripts/contact-sheet.mjs exports/<slug>_v1.mp4 --out work/review/hook.jpg --hook
-node <SKILL_DIR>/scripts/qc.mjs exports/<slug>_v1.mp4 --plan ... --timeline ... --retention work/stage2/retention_plan.json
-node <SKILL_DIR>/scripts/style-dna.mjs exports/<slug>_v1.mp4 --ref references/<ref>.mp4      # only if the person gave references
+node <SKILL_DIR>/scripts/contact-sheet.mjs final-videos/<slug>_v1.mp4 --out behind-the-scenes/review/sheet.jpg --count 24 [--cuts behind-the-scenes/stage1/aroll_clean.timeline.json]
+node <SKILL_DIR>/scripts/contact-sheet.mjs final-videos/<slug>_v1.mp4 --out behind-the-scenes/review/hook.jpg --hook
+node <SKILL_DIR>/scripts/qc.mjs final-videos/<slug>_v1.mp4 --plan ... --timeline ... --retention behind-the-scenes/stage2/retention_plan.json
+node <SKILL_DIR>/scripts/style-dna.mjs final-videos/<slug>_v1.mp4 --ref references/<ref>.mp4      # only if the person gave references
 ```
 
 Open both sheets with the image reader (the JSON beside each gives the time of every cell, left to right then top to bottom).

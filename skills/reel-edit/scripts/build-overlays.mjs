@@ -2,13 +2,13 @@
 // Build the HyperFrames overlays composition (stat cards, location stamps, timestamps, steps, prices, ratings...) from a
 // spec file and a theme. Replaces hand-written HUD files: every niche's cards are DATA (a spec) plus a THEME, not code.
 //
-// Usage: node <SKILL_DIR>/scripts/build-overlays.mjs work/stage3/overlays_spec.json studio/compositions/overlays.html
+// Usage: node <SKILL_DIR>/scripts/build-overlays.mjs behind-the-scenes/stage3/overlays_spec.json video-series/compositions/overlays.html
 //          [--theme bold-hud|clean-card|soft-glass|editorial-light] [--style docs/overlay-theme.json]
 //
 // overlays_spec.json:
 // {
 //   "duration": 47.77,                      // film length in seconds
-//   "words":    "work/stage1/aroll_clean.words.json",   // optional: lets stat and price cards be checked against what is said
+//   "words":    "behind-the-scenes/stage1/aroll_clean.words.json",   // optional: lets stat and price cards be checked against what is said
 //   "theme":    "bold-hud",                 // optional name, or an object of theme overrides (same keys as a theme file)
 //   "cards": [
 //     { "type": "stat", "at": 1.6, "dur": 2.6, "value": "SUB 1:40", "label": "HALF MARATHON", "anchor": "top-left" }

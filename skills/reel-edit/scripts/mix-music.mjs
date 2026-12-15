@@ -3,12 +3,12 @@
 // events, two-pass loudness normalisation and a limiter. The picture stream is copied untouched, so changing the music or
 // the effects never needs a re-render. The counterpart of mix-audio.mjs (which is built around a voice and ducking).
 //
-// Usage: node <SKILL_DIR>/scripts/mix-music.mjs <picture.mp4> <out.mp4> --music "music/track.mp3"
+// Usage: node <SKILL_DIR>/scripts/mix-music.mjs <picture.mp4> <out.mp4> --music "<library>/music/track.mp3"
 //          [--music-start 343.3]     in-point in the music file (cut-to-beats.mjs prints it as the grid's skip_file_seconds)
 //          [--music-db 0]            level of the track before loudness normalisation, relative to the file (default 0)
-//          [--sfx work/stage3/sfx_plan.json]   [{ "file": "sfx/whoosh.wav", "at": 12.4, "gain_db": -9 }] as in mix-audio.mjs
-//          [--fade-in 0.3 --fade-out 1.5] [--lufs -14] [--tp -1.5] [--work work/stage3/mix]
-// An effect lands one frame after its picture event (its loudest moment, if sfx/manifest.json lists peak_at_s).
+//          [--sfx behind-the-scenes/stage3/sfx_plan.json]   [{ "file": "<library>/sound-effects/whoosh.wav", "at": 12.4, "gain_db": -9 }] as in mix-audio.mjs
+//          [--fade-in 0.3 --fade-out 1.5] [--lufs -14] [--tp -1.5] [--work behind-the-scenes/stage3/mix]
+// An effect lands one frame after its picture event (its loudest moment, if <library>/sound-effects/manifest.json lists peak_at_s).
 // If the track is shorter than the picture the script stops: pick another in-point or a longer track.
 // Prints measured loudness and true peak (measured, not heard). Cross-platform: Node + ffmpeg only.
 import { writeFileSync, existsSync } from "node:fs";
@@ -20,7 +20,7 @@ const P = paths();
 const args = parseArgs(process.argv.slice(2));
 const [picture, outFile] = args.pos;
 const music = args.opt("music", null);
-if (!picture || !outFile || !music) die('Usage: node mix-music.mjs <picture.mp4> <out.mp4> --music "music/track.mp3" [--music-start S] [--music-db 0] [--sfx plan.json] [--fade-in 0.3 --fade-out 1.5] [--lufs -14] [--tp -1.5]');
+if (!picture || !outFile || !music) die('Usage: node mix-music.mjs <picture.mp4> <out.mp4> --music "<library>/music/track.mp3" [--music-start S] [--music-db 0] [--sfx plan.json] [--fade-in 0.3 --fade-out 1.5] [--lufs -14] [--tp -1.5]');
 for (const f of [picture, music]) if (!existsSync(f)) die(`Not found: ${f}`);
 const LUFS = args.opt("lufs", "-14"), TP = args.opt("tp", "-1.5");
 const start = args.num("music-start", 0), db = args.num("music-db", 0);

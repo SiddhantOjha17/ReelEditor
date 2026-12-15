@@ -15,26 +15,18 @@ A short walkthrough from install to a finished reel.
 
 ## 2. Set up a project
 
-Make an empty folder, open Claude Code in it, and put your files in place:
-
-```
-raw/        your talking-head takes
-b-roll/     cutaway clips
-music/      optional track
-```
-
-Then ask: *"Set up this project for reel-edit."* Claude runs the preflight check (`doctor.mjs`) and creates the folders (`init-project.mjs`). On a first run it also asks a few questions about your style (captions, pace, music, overlays) and fills in `editing-rules.md` and `docs/styleguide.md` from generic templates.
+Make an empty folder and open Claude Code in it. Ask: *"Set up this project for reel-edit."* Claude runs the preflight check (`doctor.mjs`) and creates the project (`init-project.mjs`): `my-style/` (your rules and style), `library/` (shared b-roll, music, sound effects) and folders for your reels and series. Then ask: *"Start a new reel called <name>."* It makes that reel's folder and tells you where to put your takes (`footage/`), and any cutaways just for it (`b-roll/`). On a first run it also asks a few questions about your style (captions, pace, music, overlays) and fills in `editing-rules.md` and `my-style/styleguide.md` from generic templates.
 
 ### Change your rules or style any time
 
-`editing-rules.md` and `docs/styleguide.md` start as generic templates. To tailor them:
+`my-style/editing-rules.md` and `my-style/styleguide.md` start as generic templates. To tailor them:
 
 - *"Ask me questions and update my editing rules."* Claude asks only what you want to change, shows the edits, and saves on your yes.
-- Put videos you like in `references/`, then say *"Build my style guide from the references."* Claude studies their pacing, captions, colours and overlays, writes them into `docs/styleguide.md`, and suggests matching rule changes.
+- Put videos you like in `library/style-references/`, then say *"Build my style guide from the references."* Claude studies their pacing, captions, colours and overlays, writes them into `my-style/styleguide.md`, and suggests matching rule changes.
 
 ## 3. Edit
 
-Ask: *"Edit the footage in raw/ into a reel using my b-roll."*
+Ask: *"Edit the footage in footage/ into a reel using my b-roll."*
 
 Claude works in three stages and stops after each one. Reply with a clear **yes** to continue. A question or a comment is not approval, so it will wait.
 
@@ -44,21 +36,21 @@ Claude works in three stages and stops after each one. Reply with a clear **yes*
 | 2. B-roll and pacing | The table of where each cutaway goes |
 | 3. Captions, overlays, audio | The final export and the delivery note |
 
-The result lands in `exports/` as `<name>_v1.mp4`. New versions get a new number. Nothing in `raw/` is ever changed.
+The result lands in `final-videos/` as `<name>_v1.mp4`. New versions get a new number. Nothing in `footage/` is ever changed.
 
 ## 4. Useful follow-ups
 
 - *"Give me this without music."* Only the audio is remixed, with no re-render.
 - *"Make the captions bigger on key words."* Claude re-renders as the next version.
-- *"Let me hear the sound effects."* Claude builds one audition file (`work/sfx_audition.wav`, with a list of start times). Listen, then say which to avoid.
+- *"Let me hear the sound effects."* Claude builds one audition file (`behind-the-scenes/sfx_audition.wav`, with a list of start times). Listen, then say which to avoid.
 - *"No sound effects."* Or *"suggest some effects"*. At the B-roll stop Claude proposes a few; you approve each.
 - *"Index my b-roll folder."* Writes `b-roll/manifest.json` without creating rules.
 - *"Check the last export."* Runs `qc.mjs` for loudness and rhythm checks.
-- Close the session any time. Progress is saved in `work/state.json` and picked up next time.
+- Close the session any time. Progress is saved in `behind-the-scenes/state.json` and picked up next time.
 
 ## 5. Updating
 
-Your own files (`editing-rules.md`, `docs/styleguide.md`, `raw/`, `b-roll/`, `exports/`) live in your project, not in the skill, so updating the skill never touches them.
+Your own files (`my-style/`, `library/`, your reels' `footage/`, `b-roll/` and `final-videos/`) live in your project, not in the skill, so updating the skill never touches them.
 
 | You installed with | Update with |
 |---|---|
@@ -67,7 +59,9 @@ Your own files (`editing-rules.md`, `docs/styleguide.md`, `raw/`, `b-roll/`, `ex
 | Copied the folder by hand | Download the repo again and replace `.claude/skills/reel-edit/` with the new `skills/reel-edit/` |
 | `claude plugin marketplace add` (earlier README) | That route was removed. Run `claude plugin marketplace remove reel-editor`, then use one of the options above |
 
-New versions are listed in `.claude-plugin/plugin.json` (`version`). Your existing `editing-rules.md` keeps working after an update. New settings, such as photo B-roll, use the skill default until you add the line, or ask Claude to *"update my editing rules"*.
+**If the update changes the folder layout,** Claude tells you the next time you use the project: it explains what the new folders are, shows exactly what would move, and asks. Nothing moves until you say yes; you can say *not now* (it asks again next session) or *never*. Close any video preview, the HyperFrames studio and any File Explorer or Finder window inside the project first: Windows will not move files that are open, and if one is, nothing is changed. After it runs, `node <skill folder>/scripts/migrate-project.mjs --undo` puts every folder back. It works the same on Windows and Mac.
+
+New versions are listed in `.claude-plugin/plugin.json` (`version`). Your existing rules keep working after an update. New settings, such as photo B-roll, use the skill default until you add the line, or ask Claude to *"update my editing rules"*.
 
 ## 6. If something fails
 

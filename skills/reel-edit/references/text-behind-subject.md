@@ -23,22 +23,22 @@ the person downloads it themselves and it lives outside their project. `REEL_EDI
 
 1. **Pick one continuous shot** (no cuts inside it: the model carries state from frame to frame). Cut that stretch out of
    the A-roll to its own file.
-2. **Matte it:** `node <SKILL_DIR>/scripts/matte-subject.mjs <clip.mp4> --out-dir work/matte` (add `--seconds 3` for a quick look
+2. **Matte it:** `node <SKILL_DIR>/scripts/matte-subject.mjs <clip.mp4> --out-dir behind-the-scenes/matte` (add `--seconds 3` for a quick look
    first). It writes `<name>_matte.mp4`, `<name>_subject.webm` (the clip with the matte as its alpha), `<name>_matte.json`
    and `<name>_matte_preview.jpg`. **Open the preview and look at it:** edges, hair, hands, the wall. The numbers
    (soft-edge share, frame-to-frame change, the person's area) flag trouble but do not replace looking. Say in the report that
    the matte was judged from stills, not watched in motion.
-3. **Build the title:** `node <SKILL_DIR>/scripts/build-text-behind.mjs studio/compositions/tbs.html --text "STAY|HARD" --matte work/matte/<name>_matte.mp4 --clip <clip.mp4> --from 0.3 --to 3.5 --clip-start <where the clip starts in the film> --pic assets/<clip>.mp4 --subject assets/<name>_subject.webm`.
+3. **Build the title:** `node <SKILL_DIR>/scripts/build-text-behind.mjs video-series/compositions/tbs.html --text "STAY|HARD" --matte behind-the-scenes/matte/<name>_matte.mp4 --clip <clip.mp4> --from 0.3 --to 3.5 --clip-start <where the clip starts in the film> --pic assets/<clip>.mp4 --subject assets/<name>_subject.webm`.
    It measures where the head starts and sits the block so about a third of its height is behind it (`--overlap`), fits the
    size to the width that stays clear of the platform buttons, and picks dark or white text from the picture behind it.
    Use the title the person gave you. Never write a headline for them.
-4. **Mount three layers in `studio/index.html`, in this order** (it prints the lines): the clip `<video>`, the text
+4. **Mount three layers in `video-series/index.html`, in this order** (it prints the lines): the clip `<video>`, the text
    composition, and the `*_subject.webm` `<video>` on a higher track. The subject is muted, shares the clip's start and
    duration, and the clip's own audio comes from the normal mix.
 5. `npx hyperframes check`, then a draft render, then look at frames from the middle of the title. It only reads as "behind"
    if part of the person actually crosses the letters. If the letters are unreadable, lower `--overlap`.
 
-Copy the clip into `studio/assets/` the same way as any other picture; keep captions for that stretch out of the title's way.
+Copy the clip into `video-series/assets/` the same way as any other picture; keep captions for that stretch out of the title's way.
 
 ## What to expect and what to say
 

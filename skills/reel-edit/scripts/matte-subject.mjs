@@ -9,7 +9,7 @@
 // Usage:
 //   node <SKILL_DIR>/scripts/matte-subject.mjs --check                       is the add-on installed? (JSON; exit 0 either way)
 //   node <SKILL_DIR>/scripts/matte-subject.mjs --setup --yes [--model resnet50|mobilenetv3]
-//   node <SKILL_DIR>/scripts/matte-subject.mjs <clip.mp4> [--out-dir work/matte] [--model resnet50|mobilenetv3]
+//   node <SKILL_DIR>/scripts/matte-subject.mjs <clip.mp4> [--out-dir behind-the-scenes/matte] [--model resnet50|mobilenetv3]
 //          [--lo 0.04 --hi 0.96]      tighten the matte: alpha under --lo becomes 0, over --hi becomes 1 (default 0.04/0.96)
 //          [--seconds N]              only the first N seconds (a quick look before the full run)
 //          [--ratio 0.5]              model downsample ratio (default: longer side about 512 px)
@@ -115,7 +115,7 @@ if (args.has("setup")) {
 
 // ---- run on a clip ----
 const clip = args.pos[0];
-if (!clip) die("Usage: matte-subject.mjs <clip.mp4> [--out-dir work/matte] [--model resnet50|mobilenetv3]   (or --check / --setup --yes)");
+if (!clip) die("Usage: matte-subject.mjs <clip.mp4> [--out-dir behind-the-scenes/matte] [--model resnet50|mobilenetv3]   (or --check / --setup --yes)");
 if (!existsSync(clip)) die(`Not found: ${clip}`);
 const st = status();
 if (!st.installed || !st.models[modelName]) {

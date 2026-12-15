@@ -3,7 +3,7 @@
 // No beat library needed: onset strength from an FFT, tempo from autocorrelation, then a constant-tempo grid fitted
 // per window and scored against random phase ("lift"). Cross-platform: Node + ffmpeg only.
 //
-// Usage: node <SKILL_DIR>/scripts/beat-grid.mjs "music/track.mp3" [--out work/stage1/music_grid.json]
+// Usage: node <SKILL_DIR>/scripts/beat-grid.mjs "<library>/music/track.mp3" [--out behind-the-scenes/stage1/music_grid.json]
 //          [--window 20] [--hop 10] [--bpm-min 70] [--bpm-max 180] [--min-lift 1.8]
 //          [--film-length 48]            length of the film, to find an in-point with enough steady music (default: --to minus --from when both are given, else 48)
 //          [--from S --to E]             fit ONE grid over this part of the file (use the reliable range you chose)
@@ -18,7 +18,7 @@ import { parseArgs, die, decodeMono, round, fwd, ensureParent, readJson } from "
 
 const args = parseArgs(process.argv.slice(2));
 const file = args.pos[0];
-if (!file) die('Usage: node beat-grid.mjs "music/track.mp3" [--out file] [--window 20] [--hop 10] [--film-length 48] [--from S --to E --skip S]');
+if (!file) die('Usage: node beat-grid.mjs "<library>/music/track.mp3" [--out file] [--window 20] [--hop 10] [--film-length 48] [--from S --to E --skip S]');
 const WIN = args.num("window", 20), HOP = args.num("hop", 10);
 const BPM_MIN = args.num("bpm-min", 70), BPM_MAX = args.num("bpm-max", 180);
 const MIN_LIFT = args.num("min-lift", 1.8);

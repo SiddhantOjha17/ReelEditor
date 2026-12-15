@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // B-roll indexing helper: grab representative frames of every clip so you can LOOK at them.
-// Usage: node <SKILL_DIR>/scripts/extract-frames.mjs b-roll [--out work/broll-frames] [--at 25,65] [--width 540] [--sheet-over 6] [--photos-from raw]
-//        node <SKILL_DIR>/scripts/extract-frames.mjs --clean [--out work/broll-frames]   (delete the temp frames)
+// Usage: node <SKILL_DIR>/scripts/extract-frames.mjs b-roll [--out behind-the-scenes/broll-frames] [--at 25,65] [--width 540] [--sheet-over 6] [--photos-from raw]
+//        node <SKILL_DIR>/scripts/extract-frames.mjs --clean [--out behind-the-scenes/broll-frames]   (delete the temp frames)
 // Writes <out>/clipNN_<pct>.jpg and <out>/index.json. For clips longer than --sheet-over seconds (default 6) it also
 // writes <out>/clipNN_sheet.jpg: one frame per second in a grid, so a change of angle between the sampled frames is visible.
-// --clean only deletes folders INSIDE work/ (a mistyped --out can never wipe the project).
+// --clean only deletes folders INSIDE behind-the-scenes/ (a mistyped --out can never wipe the project).
 // Cross-platform: Node + ffmpeg/ffprobe only.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, basename } from "node:path";
@@ -28,7 +28,7 @@ const pcts = String(args.opt("at", "25,65")).split(",").map(Number);
 const width = args.opt("width", "540");
 const sheetOver = args.num("sheet-over", 6);
 
-// --photos-from raw: also preview the PHOTOS (only) in another folder, such as photos dropped into raw/
+// --photos-from raw: also preview the PHOTOS (only) in another folder, such as photos dropped into footage/
 const photoDir = args.opt("photos-from", null);
 const extra = photoDir ? walkMedia(photoDir, IMAGE_EXT).filter((f) => IMAGE_EXT.has(f.slice(f.lastIndexOf(".")).toLowerCase())) : [];
 const clips = [...walkMedia(src, VISUAL_EXT), ...extra];

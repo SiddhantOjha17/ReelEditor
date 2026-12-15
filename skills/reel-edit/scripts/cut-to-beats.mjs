@@ -2,11 +2,11 @@
 // Music-led montage cutter: lay B-roll clips and photos on a track's beat grid and render one muted picture.
 // The counterpart of cut-aroll.mjs for reels with no talking head (travel, GRWM, aesthetic, day in the life, recipes).
 //
-// Usage: node <SKILL_DIR>/scripts/cut-to-beats.mjs work/stage2/montage_plan.json work/stage2/montage.mp4 [--draft] [--no-render]
+// Usage: node <SKILL_DIR>/scripts/cut-to-beats.mjs behind-the-scenes/stage2/montage_plan.json behind-the-scenes/stage2/montage.mp4 [--draft] [--no-render]
 //
 // montage_plan.json:
 // {
-//   "grid":   "work/stage2/music_grid.json",   // from: beat-grid.mjs "music/track.mp3" --from S --to E --skip S --out <this file>
+//   "grid":   "behind-the-scenes/stage2/music_grid.json",   // from: beat-grid.mjs "<library>/music/track.mp3" --from S --to E --skip S --out <this file>
 //   "bpm":    120,                              // ...or, with no grid file, an ASSUMED tempo (beats at k*60/bpm from film t=0; say so)
 //   "rhythm": "build",                          // default beats per clip: steady | build | breathe | drop | [4,2,2,1] (see RHYTHMS)
 //   "fps": 30, "size": "1080x1920", "tail_beats": 0,

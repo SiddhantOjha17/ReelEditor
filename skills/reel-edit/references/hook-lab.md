@@ -7,7 +7,7 @@ suggests a cold open. Skip it for a music-led reel: there the hook is the openin
 ## 1. Find candidate lines
 
 ```
-node <SKILL_DIR>/scripts/hook-lab.mjs --words work/stage1/aroll_clean.words.json --suggest
+node <SKILL_DIR>/scripts/hook-lab.mjs --words behind-the-scenes/stage1/aroll_clean.words.json --suggest
 ```
 
 It ranks the transcript's lines by transparent cues (a number, a question, a contrast or promise word, a short length, comes
@@ -17,11 +17,11 @@ one that makes a stranger want the rest, that the speaker can stand behind, and 
 ## 2. Build the variants
 
 ```
-node <SKILL_DIR>/scripts/hook-lab.mjs --words work/stage1/aroll_clean.words.json --source work/stage1/aroll_clean.mp4 \
-  --pull 31.2,35.0 --out work/stage2/hook_cold [--text-card "..."] [--question "..."]
+node <SKILL_DIR>/scripts/hook-lab.mjs --words behind-the-scenes/stage1/aroll_clean.words.json --source behind-the-scenes/stage1/aroll_clean.mp4 \
+  --pull 31.2,35.0 --out behind-the-scenes/stage2/hook_cold [--text-card "..."] [--question "..."]
 ```
 
-Variants it describes in `work/stage2/hook_cold.json`:
+Variants it describes in `behind-the-scenes/stage2/hook_cold.json`:
 
 | Variant | What changes |
 |---|---|
@@ -32,11 +32,11 @@ Variants it describes in `work/stage2/hook_cold.json`:
 
 The lab never writes a claim, a number or a question for the speaker.
 
-For B, render `work/stage2/hook_cold.segments.json` with `cut-aroll.mjs`, rebuild captions from `hook_cold.words.json`, and
+For B, render `behind-the-scenes/stage2/hook_cold.segments.json` with `cut-aroll.mjs`, rebuild captions from `hook_cold.words.json`, and
 shift every other time-based file by the same amount:
 
 ```
-node <SKILL_DIR>/scripts/hook-lab.mjs --shift-plan work/stage2/broll_plan.json --kind broll --by <shift_s> --out work/stage2/broll_plan.cold.json
+node <SKILL_DIR>/scripts/hook-lab.mjs --shift-plan behind-the-scenes/stage2/broll_plan.json --kind broll --by <shift_s> --out behind-the-scenes/stage2/broll_plan.cold.json
 ```
 
 (`--kind` is `broll`, `overlays`, `retention` or `sfx`.) Then run `qc.mjs` on each variant. The first-change and

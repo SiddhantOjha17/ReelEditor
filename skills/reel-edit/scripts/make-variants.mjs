@@ -2,7 +2,7 @@
 // Cross-post formats from one finished export: 4:5 and 1:1 for the feed, 16:9 for YouTube, 9:16 from a landscape cut.
 // The picture is re-encoded (the frame changes); the audio is copied untouched. Never overwrites a file.
 //
-// Usage: node <SKILL_DIR>/scripts/make-variants.mjs exports/<slug>_v1.mp4 [--formats 4:5,1:1,16:9] [--mode blur|crop]
+// Usage: node <SKILL_DIR>/scripts/make-variants.mjs final-videos/<slug>_v1.mp4 [--formats 4:5,1:1,16:9] [--mode blur|crop]
 //          [--crop-y 0.5]        crop mode only: where the window sits vertically (0 = top, 1 = bottom)
 //          [--base 1080]         the short side of the output (default 1080); other sizes follow
 //          [--out-dir exports]   default: next to the source

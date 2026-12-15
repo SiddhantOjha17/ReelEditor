@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Free disk space: list (default) or delete (--apply) the heavy, re-creatable files inside work/.
+// Free disk space: list (default) or delete (--apply) the heavy, re-creatable files inside behind-the-scenes/.
 // Keeps everything that records decisions: plans, JSON, Markdown, HTML, scripts, and the rendered files
-// listed by --keep. NEVER touches anything outside work/ (exports/, raw/, b-roll/, music/ are safe).
+// listed by --keep. NEVER touches anything outside behind-the-scenes/ (final-videos/, footage/, b-roll/, music/ are safe).
 //
 // Usage: node <SKILL_DIR>/scripts/clean-work.mjs            (dry run: shows what would go)
-//        node <SKILL_DIR>/scripts/clean-work.mjs --apply [--keep work/stage1/aroll_clean.mp4,work/stage3/v1]
+//        node <SKILL_DIR>/scripts/clean-work.mjs --apply [--keep behind-the-scenes/stage1/aroll_clean.mp4,behind-the-scenes/stage3/v1]
 // Removed: video/audio/image intermediates (.mp4 .mov .mkv .wav .f32 .jpg .png), ffmpeg filter scripts (*.filter.txt),
-// and the folders work/broll-frames and work/test. Cross-platform: Node only.
+// and the folders behind-the-scenes/broll-frames and behind-the-scenes/test. Cross-platform: Node only.
 import { readdirSync, statSync, rmSync, existsSync } from "node:fs";
 import { join, extname, resolve } from "node:path";
 import { parseArgs, isInside, fwd } from "./lib/common.mjs";

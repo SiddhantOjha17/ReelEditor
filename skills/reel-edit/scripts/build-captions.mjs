@@ -2,13 +2,13 @@
 // Build the HyperFrames captions composition from word times, hand-written chunks and a style.
 // Replaces ad-hoc generator scripts: every creator's look is a STYLE (a preset or a JSON file), not code.
 //
-// Usage: node <SKILL_DIR>/scripts/build-captions.mjs work/stage3/captions_spec.json studio/compositions/captions.html
-//          [--glossary docs/glossary.json]   fixes how words are WRITTEN on screen (names, jargon, brands); see below
+// Usage: node <SKILL_DIR>/scripts/build-captions.mjs behind-the-scenes/stage3/captions_spec.json video-series/compositions/captions.html
+//          [--glossary my-style/glossary.json]   fixes how words are WRITTEN on screen (names, jargon, brands); see below
 //          [--preset clean|bold-block|minimal-shadow|lowercase-serif|soft-lowercase|karaoke-word|lyric-sync] [--style docs/caption-style.json]
 //
 // captions_spec.json:
 // {
-//   "words":    "work/stage1/aroll_clean.words.json",        // [{ text|raw|word, start, end }] of the CLEANED A-roll
+//   "words":    "behind-the-scenes/stage1/aroll_clean.words.json",        // [{ text|raw|word, start, end }] of the CLEANED A-roll
 //   "duration": 47.77,                                         // film length in seconds
 //   "chunks":   "Running a half marathon|under one hour|*forty minutes*\nHi, I'm *Alex*",
 //                // groups are separated by | (or a new line); *word* = emphasis; leading ! = hero group (bigger)
@@ -99,7 +99,7 @@ if (idx !== words.length) die(`Chunks cover ${idx} of ${words.length} words. Nex
 // A glossary is the creator's standing list of how things are written: { "words": { "hyperframes": "HyperFrames", "vo2": "VO2" },
 // "replace": [["\\bzone two\\b", "Zone 2"]] }. "words" maps one spoken word (case and punctuation ignored) to its display form and
 // keeps the punctuation around it; "replace" is the same display-only regex list as the spec's. It changes only what is drawn,
-// never the timing or the words file. --glossary FILE, or "glossary": "docs/glossary.json" in the spec.
+// never the timing or the words file. --glossary FILE, or "glossary": "my-style/glossary.json" in the spec.
 const glossFile = args.opt("glossary", null) ?? spec.glossary ?? null;
 if (glossFile && !existsSync(glossFile)) die(`Glossary not found: ${glossFile}`);
 const gloss = glossFile ? readJson(glossFile) : {};

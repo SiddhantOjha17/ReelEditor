@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 // Emphasis-driven punch-ins: a slow push on the speaker lands on the words the captions already emphasise, so the motion
 // follows the meaning instead of a timer. Plans a few, respects the motion budget, keeps clear of cuts and cutaways, and writes
-// both the effect list for the retention plan and a GSAP snippet for the A-roll element in studio/index.html.
+// both the effect list for the retention plan and a GSAP snippet for the A-roll element in video-series/index.html.
 //
-// Usage: node <SKILL_DIR>/scripts/plan-punchins.mjs --spec work/stage3/captions_spec.json
-//          [--plan work/stage2/broll_plan.json]            cutaways: [{ start, end }] (no punch-in is placed over one)
-//          [--timeline work/stage1/aroll_clean.timeline.json]   A-roll joins (a cut already changes the picture: keep 0.5 s clear)
+// Usage: node <SKILL_DIR>/scripts/plan-punchins.mjs --spec behind-the-scenes/stage3/captions_spec.json
+//          [--plan behind-the-scenes/stage2/broll_plan.json]            cutaways: [{ start, end }] (no punch-in is placed over one)
+//          [--timeline behind-the-scenes/stage1/aroll_clean.timeline.json]   A-roll joins (a cut already changes the picture: keep 0.5 s clear)
 //          [--selector "#aroll-zoom"] [--scale 1.06] [--hold 1.6]  the WRAPPER element to scale, peak scale (1.03 to 1.10), seconds held
 //                                                            HyperFrames rejects tweens on a timed <video>: put the A-roll video inside a plain
 //                                                            <div id="aroll-zoom" style="position:absolute;inset:0"> and tween the div
 //          [--budget 2] [--spacing 3.5]                     most punch-ins per 10 s (default 2), minimum seconds between two
-//          [--out work/stage2/punchins]                     writes <out>.json and <out>.gsap.js
+//          [--out behind-the-scenes/stage2/punchins]                     writes <out>.json and <out>.gsap.js
 // Emphasis comes from the *starred* words in the captions spec's chunks (the same marks build-captions.mjs uses), at each
 // word's spoken onset from the words file the spec names. If there are no starred words, nothing is planned: add emphasis first.
 // The scale stays inside the rules' punch-in range (default 105 to 110%). A punch-in is a motion effect for the budget in

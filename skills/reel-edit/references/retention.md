@@ -11,7 +11,7 @@ feels natural. That advice comes from creator blogs, not from platform data. **T
 hypothesis.** The person's own retention graph is the only real calibration (see "Calibrate", below). Never tell them a
 number "is what the algorithm wants".
 
-## 1. Write `work/stage2/retention_plan.json` at the B-roll stop
+## 1. Write `behind-the-scenes/stage2/retention_plan.json` at the B-roll stop
 
 Start from the project's pack: read `<SKILL_DIR>/packs/<name>/hooks.md` for hook patterns that suit this niche, and offer the person two or three. Pick one on purpose; do not default to "hi, I'm...". Only build a hook from material the speaker said or the creator supplied.
 
@@ -39,7 +39,7 @@ Only plan what is true. A `send_moment` must be something the speaker actually s
 ## 2. Check it
 
 ```
-node <SKILL_DIR>/scripts/qc.mjs exports/<slug>_v1.mp4 --plan work/stage2/broll_plan.json --timeline work/stage1/aroll_clean.timeline.json --retention work/stage2/retention_plan.json
+node <SKILL_DIR>/scripts/qc.mjs final-videos/<slug>_v1.mp4 --plan behind-the-scenes/stage2/broll_plan.json --timeline behind-the-scenes/stage1/aroll_clean.timeline.json --retention behind-the-scenes/stage2/retention_plan.json
 ```
 
 | Check | Status | Measured or declared |
@@ -50,7 +50,7 @@ node <SKILL_DIR>/scripts/qc.mjs exports/<slug>_v1.mp4 --plan work/stage2/broll_p
 | Loop ending, send-worthy moment | INFO | **Declared** |
 | At most 4 motion effects in any 10 s | **FAIL** if more | **Declared** (this is a taste rule, so it can fail) |
 
-Thresholds: `--first-change`, `--rehook-max`, `--motion-budget`, else the project's `docs/pack.json`
+Thresholds: `--first-change`, `--rehook-max`, `--motion-budget`, else the project's `my-style/pack.json`
 (`"retention": { "first_change_max": 2.5, "rehook_every_max": 12 }`, `"motion_budget": { "per_10s": 4 }`), else the numbers above.
 
 Say in the stop report which rows were measured and which were only declared. A WARN is a conversation with the person,
@@ -68,4 +68,4 @@ The full routine is `analytics-loop.md` (`retention-curve.mjs`). The hook itself
 
 After they post, they can send a retention-graph screenshot or CSV. Look at where viewers drop, map each drop to the edit
 decision at that timestamp (a long hold, a missing re-hook, a slow open), and write what you learn to
-`docs/learnings.md`. Next time, set the thresholds from that file instead of the defaults.
+`my-style/what-worked.md`. Next time, set the thresholds from that file instead of the defaults.

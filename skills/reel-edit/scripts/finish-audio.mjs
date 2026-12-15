@@ -2,7 +2,7 @@
 // OLDER SCRIPT: prefer mix-audio.mjs, which also handles music (with real ducking), a no-music variant and audio-only
 // auditions, and mixes from the Stage 1 A-roll instead of re-encoding the rendered audio. Kept for voice-only use.
 // Final audio pass: voice compression + two-pass loudness normalisation, video stream copied untouched.
-// Usage: node <SKILL_DIR>/scripts/finish-audio.mjs work/render_raw.mp4 exports/name_v1.mp4 [--lufs -14] [--tp -1.5]
+// Usage: node <SKILL_DIR>/scripts/finish-audio.mjs behind-the-scenes/render_raw.mp4 final-videos/name_v1.mp4 [--lufs -14] [--tp -1.5]
 // Cross-platform: Node + ffmpeg only, no shell.
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";

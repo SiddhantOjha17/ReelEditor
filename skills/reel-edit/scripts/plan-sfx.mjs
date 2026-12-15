@@ -3,20 +3,20 @@
 // few not many, the same job gets the same sound, never long under speech, and only the kinds the project's pack names. It
 // writes a PROPOSAL; nothing goes into the mix until the person has said yes to each effect.
 //
-// Usage: node <SKILL_DIR>/scripts/plan-sfx.mjs --overlays work/stage3/overlays_spec.json [--retention work/stage2/retention_plan.json]
-//          [--timeline work/stage2/montage.timeline.json]   photos in a montage get a shutter (if the pack allows it)
-//          [--words work/stage1/aroll_clean.words.json]     keeps effects out from under speech
-//          [--sfx-dir sfx] [--pack docs/pack.json] [--duration 47.8]
+// Usage: node <SKILL_DIR>/scripts/plan-sfx.mjs --overlays behind-the-scenes/stage3/overlays_spec.json [--retention behind-the-scenes/stage2/retention_plan.json]
+//          [--timeline behind-the-scenes/stage2/montage.timeline.json]   photos in a montage get a shutter (if the pack allows it)
+//          [--words behind-the-scenes/stage1/aroll_clean.words.json]     keeps effects out from under speech
+//          [--sfx-dir sfx] [--pack my-style/pack.json] [--duration 47.8]
 //          [--max N]                                         at most N effects (default: one per 8 s of film)
 //          [--spacing 1.5]                                   minimum seconds between two effects
-//          [--out work/stage3/sfx_plan.proposed.json]
+//          [--out behind-the-scenes/stage3/sfx_plan.proposed.json]
 // Sounds (see --list): ui pop, click, button, typing, paper, money, sticker, idea, chime, answer, confirm, camera, swipe, whoosh, hit,
 // riser. Each card type has a default (a stat pops, a price rings a till, a rating chimes, a location stamp clicks a shutter, a
 // timestamp types, a step clicks, a list item rustles paper, a product tag sticks, a before/after swipes, a chapter title risers);
 // the retention plan's send_moment gets the light-bulb ting. A card can choose its own with "sfx": "<class>", or "sfx": "none".
 // When the pack's sfx_tags or the sfx folder lacks a sound, a plainer one is used and the reason is written next to it.
 // The output is the list mix-audio.mjs / mix-music.mjs take with --sfx: [{ "file", "at", "gain_db", "why" }]. Files come from
-// sfx/manifest.json (run index-sfx.mjs first). You cannot hear them: have the person audition (index-sfx.mjs --audition).
+// <library>/sound-effects/manifest.json (run index-sfx.mjs first). You cannot hear them: have the person audition (index-sfx.mjs --audition).
 // Cross-platform: Node only.
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

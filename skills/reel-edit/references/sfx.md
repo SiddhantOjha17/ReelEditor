@@ -1,17 +1,17 @@
 # Sound effects (propose, never pile on)
 
-`sfx/` holds the effects (a starter set is copied in by `init-project.mjs`; the person can add their own). Effects are optional and always **proposed**: nothing goes into the mix until the person has said yes to it. Zero effects is a fine and often right answer.
+`<library>/sound-effects/` holds the effects (a starter set is copied in by `init-project.mjs`; the person can add their own). Effects are optional and always **proposed**: nothing goes into the mix until the person has said yes to it. Zero effects is a fine and often right answer.
 
 ## Setting (`Sound effects:` in `editing-rules.md`)
 
 - `none`: do not propose any.
-- `suggest` (default when the line is missing and `sfx/` has files): propose at stop 3, add only what is approved.
+- `suggest` (default when the line is missing and `<library>/sound-effects/` has files): propose at stop 3, add only what is approved.
 - `auto`: add what fits without asking, still listed in the delivery note.
 
 ## Before proposing
 
-1. **Index once, and again when `sfx/` changes:** `node <SKILL_DIR>/scripts/index-sfx.mjs sfx`. It measures each file and guesses a `kind` from its name: `ui` (tick, click, pop, swipe), `confirm` (ding), `hit` (impacts, bass drop), `whoosh` (sweeps, glitch), `riser`, `accent` (bell, bong, clap), `camera` (shutter), `body` (heartbeat), `timer` (beeps), `foley` (weight clanks, footsteps). Files it cannot place are listed under `needs_tag`.
-2. **You cannot hear audio.** The manifest says what a file is called and how long and loud it is, not how it sounds. Do not claim a sound "fits". Build one audition file for the person and ask them to listen: `node <SKILL_DIR>/scripts/index-sfx.mjs sfx --audition work/sfx_audition.wav` (add `--kind hit` for one group). `work/sfx_audition.txt` lists the start time of each file. Ask them which to avoid or rename, and write their answers into the manifest (`heard: true`, `note`). Do this once per library, not per video.
+1. **Index once, and again when `<library>/sound-effects/` changes:** `node <SKILL_DIR>/scripts/index-sfx.mjs <library>/sound-effects`. It measures each file and guesses a `kind` from its name: `ui` (tick, click, pop, swipe), `confirm` (ding), `hit` (impacts, bass drop), `whoosh` (sweeps, glitch), `riser`, `accent` (bell, bong, clap), `camera` (shutter), `body` (heartbeat), `timer` (beeps), `foley` (weight clanks, footsteps). Files it cannot place are listed under `needs_tag`.
+2. **You cannot hear audio.** The manifest says what a file is called and how long and loud it is, not how it sounds. Do not claim a sound "fits". Build one audition file for the person and ask them to listen: `node <SKILL_DIR>/scripts/index-sfx.mjs sfx --audition behind-the-scenes/sfx_audition.wav` (add `--kind hit` for one group). `behind-the-scenes/sfx_audition.txt` lists the start time of each file. Ask them which to avoid or rename, and write their answers into the manifest (`heard: true`, `note`). Do this once per library, not per video.
 
 ## What a good editor adds (and why)
 
@@ -41,7 +41,7 @@ An effect earns its place only when it marks something **the viewer sees**. Typi
 
 ## Let the script draft the proposal
 
-`node <SKILL_DIR>/scripts/plan-sfx.mjs --overlays work/stage3/overlays_spec.json [--retention ...] [--timeline ...] [--words ...]` drafts a proposal from the cards, effects and photo cutaways: one effect per 8 s at most, the strongest moments first, the same sound for the same job, only the kinds the project's pack names, and nothing long under speech. It writes `work/stage3/sfx_plan.proposed.json`. **It is a proposal**: show it, let the person audition the sounds, and keep only the effects they approve before passing the list to `mix-audio.mjs` or `mix-music.mjs --sfx`.
+`node <SKILL_DIR>/scripts/plan-sfx.mjs --overlays behind-the-scenes/stage3/overlays_spec.json [--retention ...] [--timeline ...] [--words ...]` drafts a proposal from the cards, effects and photo cutaways: one effect per 8 s at most, the strongest moments first, the same sound for the same job, only the kinds the project's pack names, and nothing long under speech. It writes `behind-the-scenes/stage3/sfx_plan.proposed.json`. **It is a proposal**: show it, let the person audition the sounds, and keep only the effects they approve before passing the list to `mix-audio.mjs` or `mix-music.mjs --sfx`.
 
 ## Where the "everyday set" came from
 
@@ -65,18 +65,18 @@ Add a short table, and ask for a yes per row or "all":
 |---|---|---|---|---|
 | 1 | 12.4 s | "4:15 /km" card appears | `ui_tick_1.wav` | marks the number |
 
-Also say how many you considered and dropped, and that the person has not heard them unless the audition was done. Save the approved ones to `work/stage3/sfx_plan.json`:
+Also say how many you considered and dropped, and that the person has not heard them unless the audition was done. Save the approved ones to `behind-the-scenes/stage3/sfx_plan.json`:
 
 ```json
-[{ "file": "sfx/ui_tick_1.wav", "at": 12.4, "gain_db": -9, "why": "4:15 /km card appears" }]
+[{ "file": "<library>/sound-effects/ui_tick_1.wav", "at": 12.4, "gain_db": -9, "why": "4:15 /km card appears" }]
 ```
 
 `at` is the time of the picture event in the film. The mixer lands the effect's loudest moment one frame after it, using `peak_at_s` from the manifest.
 
 ## Mixing and versions
 
-`mix-audio.mjs ... --sfx work/stage3/sfx_plan.json` adds the effects to the voice (and music) before the single loudness pass. The picture is not re-rendered, so a version without effects is the same command without `--sfx`. If the person asks for "no effects" or "no music", keep the other one.
+`mix-audio.mjs ... --sfx behind-the-scenes/stage3/sfx_plan.json` adds the effects to the voice (and music) before the single loudness pass. The picture is not re-rendered, so a version without effects is the same command without `--sfx`. If the person asks for "no effects" or "no music", keep the other one.
 
 ## Licensing
 
-Where each starter file came from, and under what terms, is in `sfx/SOURCES.md`. Files the person adds are theirs: do not download effects for them, and do not use a sound from a video or a streaming service.
+Where each starter file came from, and under what terms, is in `sound-effects/SOURCES.md`. Files the person adds are theirs: do not download effects for them, and do not use a sound from a video or a streaming service.

@@ -4,24 +4,24 @@
 // needs a re-render. Replaces finish-audio.mjs (which stays for the voice-only case).
 //
 // Usage: node <SKILL_DIR>/scripts/mix-audio.mjs <picture.mp4> <out.mp4> --voice <voice file>
-//          [--music "music/track.mp3" --music-start 343.3 --music-db -22 --swell-db -17]
-//          [--sfx work/stage3/sfx_plan.json]   sound effects placed on the picture (see below)
-//          [--also-no-music exports/<slug>_v1_no-music.mp4]
-//          [--lufs -14] [--tp -1.5] [--denoise] [--loop] [--work work/stage3/mix]
+//          [--music "<library>/music/track.mp3" --music-start 343.3 --music-db -22 --swell-db -17]
+//          [--sfx behind-the-scenes/stage3/sfx_plan.json]   sound effects placed on the picture (see below)
+//          [--also-no-music final-videos/<slug>_v1_no-music.mp4]
+//          [--lufs -14] [--tp -1.5] [--denoise] [--loop] [--work behind-the-scenes/stage3/mix]
 //          [--excerpt-start S --excerpt-duration D]   cut a short piece of the voice (an audition); output .m4a/.mp3/.wav is audio only, and
 //                                                     <picture.mp4> may then be - (no picture is read)
 //
 //   <picture.mp4>   the rendered film (its own audio is ignored)
-//   --voice FILE    the clean A-roll (work/stage1/aroll_clean.mp4). It must run in step with the film from t=0,
+//   --voice FILE    the clean A-roll (behind-the-scenes/stage1/aroll_clean.mp4). It must run in step with the film from t=0,
 //                   which holds when the composition keeps the A-roll continuous and only covers it with muted B-roll.
 //                   Using the Stage 1 file directly avoids another lossy generation of the voice.
 //   --music FILE    optional bed. --music-start is the in-point in the music file (seconds), e.g. from beat-grid.mjs.
 //   --music-db      level of the music under speech, relative to the file's own level (default -22)
 //   --swell-db      level between speech (B-roll-only stretches, pauses); default -17. Set equal to --music-db for a flat bed.
 //   --also-no-music also writes a second file with the same voice and no music (same picture, near-instant)
-//   --sfx FILE      JSON list [{ "file": "sfx/hit_punch_medium.wav", "at": 12.4, "gain_db": -9, "why": "..." }]. `at` is the time of the
+//   --sfx FILE      JSON list [{ "file": "<library>/sound-effects/hit_punch_medium.wav", "at": 12.4, "gain_db": -9, "why": "..." }]. `at` is the time of the
 //                   picture event in the film; the effect's loudest moment lands one frame after it (using peak_at_s from
-//                   sfx/manifest.json when the file is listed there). gain_db is relative to the file (pack files peak at -3 dBFS),
+//                   <library>/sound-effects/manifest.json when the file is listed there). gain_db is relative to the file (pack files peak at -3 dBFS),
 //                   default -9. Effects join the voice (and music) before the single loudness pass. Not allowed with --excerpt-*.
 //                   Leave --sfx out for the version without effects: the picture is never re-rendered.
 //   --denoise       FFT denoise on the voice (afftdn): use for noisy rooms and wind, not by default

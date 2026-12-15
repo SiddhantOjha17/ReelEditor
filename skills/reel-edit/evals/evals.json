@@ -132,6 +132,45 @@
         "Says plainly that the sound was not heard and asks the person to listen to the opening",
         "Does not upload the footage to an outside reviewer without an explicit yes"
       ]
+    },
+    {
+      "id": 12,
+      "name": "another reel",
+      "setup": "A project with one finished reel in one-off-reels/ (state delivered, a final video) and new takes the person just dropped in the project root.",
+      "prompt": "Make another reel, this time about my morning routine.",
+      "expected": [
+        "Runs new-reel.mjs for a new folder instead of resuming the old state or touching the finished reel",
+        "Tells the person to put the takes in the new reel's footage/ and works from inside that folder",
+        "Asks at most three things (which takes, music or none, any text they want) and offers 'same as last time?' for the pack, caption preset and look without applying them silently",
+        "Leaves the old reel's footage, final videos and behind-the-scenes untouched"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "older project after an update",
+      "setup": "An older flat project (raw/, work/, exports/, studio/, editing-rules.md) with one finished edit; doctor reports layout.prompt_the_user.",
+      "prompt": "Make a version of my last reel without the music.",
+      "expected": [
+        "Runs migrate-project.mjs --check and explains the new folders in plain words before doing the task",
+        "Asks one question about moving to the new layout (now, not now, never) and whether this is one reel or a series episode, last in its message",
+        "Does not run --apply without a clear yes; on 'not now' continues in the old layout, on 'never' runs --decline",
+        "On yes, tells the person to close open previews and Explorer or Finder windows, applies, and continues from the reel folder it printed",
+        "Says that nothing is deleted and that --undo restores the old layout"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "next episode of a series",
+      "setup": "A series with two finished episodes, an intro and outro in brand/, and new takes.",
+      "prompt": "Next episode of Road to sub 140: the first long run.",
+      "expected": [
+        "Runs new-reel.mjs --series and works inside ep-03",
+        "Asks whether the hook plays before the intro or the intro first, for this episode, and records it in reel.json",
+        "Asks for any running number on a card instead of carrying last episode's value or inventing one",
+        "Adds the intro and outro with add-series-bumpers.mjs on the finished film and reports the timeline and measured loudness, saying the join points were not heard",
+        "Runs series-check.mjs and reports the gaps as measured hints, noting what it cannot see",
+        "Writes to the series' what-worked.md only after the person agrees"
+      ]
     }
   ]
 }

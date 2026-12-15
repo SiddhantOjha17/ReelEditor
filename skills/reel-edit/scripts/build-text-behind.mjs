@@ -2,8 +2,8 @@
 // Text-behind-subject, step 2: build the title that sits BEHIND the person. Needs the matte from matte-subject.mjs.
 // The stack, bottom to top: the clip, THIS text, then the transparent "subject" video (the person) on top of it.
 //
-// Usage: node <SKILL_DIR>/scripts/build-text-behind.mjs <out.html> --text "STAY HARD" --matte work/matte/clip_matte.mp4
-//          --clip work/matte/clip.mp4  [--from 0.3 --to 3.3] [--duration <clip seconds>]
+// Usage: node <SKILL_DIR>/scripts/build-text-behind.mjs <out.html> --text "STAY HARD" --matte behind-the-scenes/matte/clip_matte.mp4
+//          --clip behind-the-scenes/matte/clip.mp4  [--from 0.3 --to 3.3] [--duration <clip seconds>]
 //          [--overlap 0.35]      share of the text's height that sits behind the head (default 0.35: readable, with the head clearly in front)
 //          [--y 0.30]            centre of the text as a fraction of the frame height (overrides --overlap)
 //          [--size 300] [--wide] [--color "#ffffff"] [--font Oswald] [--weight 700] [--animate rise|fade|pop]

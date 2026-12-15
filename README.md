@@ -23,7 +23,7 @@ This repository holds the [`reel-edit`](skills/reel-edit) skill (formerly `fitne
 
 It is style-agnostic. Everything that differs between creators (caption look, pace, whether music or generated and 3D visuals are welcome, overlay numbers, language) lives in your own `editing-rules.md`. On a first run with no rules file, the skill interviews you and writes one.
 
-Rules it always keeps: it never writes into `raw/`, never overwrites an export, never puts a number on screen that you did not say, and labels anything that is not real footage.
+Rules it always keeps: it never writes into `footage/`, never overwrites an export, never puts a number on screen that you did not say, and labels anything that is not real footage.
 
 New here? See [HOW-TO-RUN.md](HOW-TO-RUN.md) for a short walkthrough.
 
@@ -60,31 +60,40 @@ Copy `skills/reel-edit/` into your project as `.claude/skills/reel-edit/` (or in
 
 ## First use
 
-1. In an empty project folder run `node <skill folder>/scripts/doctor.mjs` to check FFmpeg and Node, then `node <skill folder>/scripts/init-project.mjs` to create the folders. Claude does both for you when you ask it to edit.
-2. Put your takes in `raw/`, cutaway clips in `b-roll/`, and an optional track in `music/`.
-3. Ask Claude: *"Edit the footage in raw/ into a reel using my b-roll."*
+1. In an empty folder run `node <skill folder>/scripts/doctor.mjs` to check FFmpeg and Node, then `node <skill folder>/scripts/init-project.mjs` to create the project. Claude does both for you when you ask it to edit.
+2. Ask Claude: *"Start a new reel called gym tips."* It makes a folder for that reel and tells you where to drop things: your takes in its `footage/`, shared music and sounds in `library/`.
+3. Ask Claude: *"Edit the footage into a reel using my b-roll."*
 
 ```
-raw/          your takes (never modified)
-b-roll/       cutaway clips and their index
-music/        optional music
-sfx/          optional sound effects
-exports/      finished videos only
-work/         everything intermediate
-editing-rules.md   your rules (written for you on first run)
+my-style/                      your rules, caption and card style, niche pack, what worked
+library/                       shared: b-roll/ music/ sound-effects/ style-references/
+one-off-reels/2026-12-15-gym-tips/
+series/road-to-sub-140/        a recurring show: series.json, series-style/, brand/, episodes/
+START-HERE.md                  where to drop things
+
+(every reel or episode folder)
+  footage/              your takes (never modified)
+  b-roll/               cutaways for this reel
+  final-videos/         finished videos only
+  video-series/         the editable video
+  behind-the-scenes/    plans, transcripts, previews: safe to ignore
 ```
 
-**Your rules and style guide.** `editing-rules.md` and `docs/styleguide.md` start from generic templates. To make them yours, ask Claude: *"Ask me questions and update my editing rules."* It asks only what you want to change, edits those values, shows you what changed, and saves once you say yes. If you add reference videos to `references/`, ask it to *"build my style guide from the references"* and it fills the style guide from what it sees in them, then suggests matching changes to your rules.
+**One folder per reel.** Starting another reel never touches the last one. "Start this reel over" moves the working files into `earlier-attempts/` (nothing is deleted) and keeps your footage and final videos. **Series:** *"Make a series called Road to sub 140"*, then *"next episode: first long run"*. Episodes share the series' rules, intro and outro (`add-series-bumpers.mjs`), and `series-check.mjs` compares an episode with the others in pace, look and loudness.
 
-**Photos work as B-roll too.** Put JPG, PNG or WebP files in `b-roll/` next to the clips, or in `raw/` if that is where you dropped them: a photo in `raw/` is never cut or transcribed, it is just picked up as a B-roll still. They are indexed, matched by meaning and held 1.5 to 3 s with a slow zoom. iPhone HEIC photos must be exported as JPG first, and the skill tells you if it finds one.
+**Updating from an older version.** Projects made before this layout (`raw/`, `work/`, `exports/`, `studio/` in one folder) keep working. After you update the skill, Claude offers the new layout once, shows exactly what would move, and changes nothing until you say yes. It only moves files (never deletes), rolls everything back if a file is in use (close any preview or File Explorer or Finder window inside the project first), and `migrate-project.mjs --undo` puts it all back. Same on Windows and Mac.
 
-**Sound effects.** A starter set of 42 short effects (ticks, pops, dings, hits, whooshes, risers, a camera shutter, weight clanks, a heartbeat, countdown beeps) is copied into `sfx/` when you set up a project, and you can add your own files. At the B-roll stop the agent may propose a few effects on moments you can see, such as a stat card appearing or a title landing, and adds only the ones you approve. It aims for few, not many. It cannot hear audio, so run the audition once (`index-sfx.mjs --audition`) and tell it which sounds to avoid. Switch it off with `Sound effects: none` in `editing-rules.md`. The starter files are CC0 (Kenney) or MIT; see `skills/reel-edit/assets/sfx/SOURCES.md`.
+**Your rules and style guide.** `my-style/editing-rules.md` and `my-style/styleguide.md` start from generic templates. To make them yours, ask Claude: *"Ask me questions and update my editing rules."* It asks only what you want to change, edits those values, shows you what changed, and saves once you say yes. If you add reference videos to `references/`, ask it to *"build my style guide from the references"* and it fills the style guide from what it sees in them, then suggests matching changes to your rules.
+
+**Photos work as B-roll too.** Put JPG, PNG or WebP files in `b-roll/` next to the clips, or in `footage/` if that is where you dropped them: a photo in `footage/` is never cut or transcribed, it is just picked up as a B-roll still. They are indexed, matched by meaning and held 1.5 to 3 s with a slow zoom. iPhone HEIC photos must be exported as JPG first, and the skill tells you if it finds one.
+
+**Sound effects.** A starter set of 42 short effects (ticks, pops, dings, hits, whooshes, risers, a camera shutter, weight clanks, a heartbeat, countdown beeps) is copied into `library/sound-effects/` when you set up a project, and you can add your own files. At the B-roll stop the agent may propose a few effects on moments you can see, such as a stat card appearing or a title landing, and adds only the ones you approve. It aims for few, not many. It cannot hear audio, so run the audition once (`index-sfx.mjs --audition`) and tell it which sounds to avoid. Switch it off with `Sound effects: none` in `editing-rules.md`. The starter files are CC0 (Kenney) or MIT; see `skills/reel-edit/assets/sfx/SOURCES.md`.
 
 Phone and messaging-app footage is fine, but the skill will tell you when a source is low resolution (a 576 px wide clip is soft at 1080x1920) or re-compressed, and offers the original files, an upscale, or a smaller export.
 
 ## Updating
 
-Your own files (`editing-rules.md`, `docs/styleguide.md`, `raw/`, `b-roll/`, `exports/`) live in your project, not in the skill, so updating the skill never touches them.
+Your own files (`editing-rules.md`, `my-style/styleguide.md`, `footage/`, `b-roll/`, `final-videos/`) live in your project, not in the skill, so updating the skill never touches them.
 
 | You installed with | Update with |
 |---|---|
@@ -122,6 +131,7 @@ It generates its own clips with FFmpeg (including a file name with spaces and pa
 Stated plainly so nothing here is oversold:
 
 - **Text behind the subject** is an opt-in add-on, not part of the Node-and-FFmpeg core: `matte-subject.mjs --setup --yes` installs Python packages and the Robust Video Matting model (GPL-3.0, downloaded from its authors, not included in this repo) into `~/.reel-edit/matting`; `build-text-behind.mjs` then builds the title. Tested on one talking-head clip (the `resnet50` model gave a clean, steady matte; the small `mobilenetv3` model failed on a pale wall). Two people, a moving camera and a busy background are untested. See `references/text-behind-subject.md`.
+- **Series running numbers** (last episode's value offered for the next card) are not built; the person supplies every number.
 - **Best-of-takes splicing and mining several reels from one long recording** are not built; `analyze-takes.mjs` only proposes cuts within takes.
 - **Face-aware reframing** of horizontal footage is not built; `make-variants.mjs` blur-fills or centre-crops.
 - **Eye-contact correction** is out of scope (only commercial tools offer it).

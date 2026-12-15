@@ -1,7 +1,7 @@
 # Style guide
 
 This is the project's look and feel. The `reel-edit` skill reads it after `editing-rules.md`. A direct instruction in chat and `editing-rules.md` win over anything here.
-A fresh project starts with the generic defaults below. To make it yours, either pick a look from a style board, or put reference videos in `references/` and ask the agent to build this guide from them.
+A fresh project starts with the generic defaults below. To make it yours, either pick a look from a style board, or put reference videos in `{{refs}}` and ask the agent to build this guide from them.
 
 ## A. What this project chose (wins over the observations in part B)
 
@@ -17,5 +17,5 @@ A fresh project starts with the generic defaults below. To make it yours, either
 
 ## B. Observations from reference videos (empty until references are added)
 
-No reference videos have been studied yet. When you add videos to `references/` and ask for a style guide built from them, the agent fills in this part: format, shape, pacing, typography, caption placement, colour and contrast, overlay style, transitions, audio notes, and what the method cannot see.
+No reference videos have been studied yet. When you add videos to `{{refs}}` and ask for a style guide built from them, the agent fills in this part: format, shape, pacing, typography, caption placement, colour and contrast, overlay style, transitions, audio notes, and what the method cannot see.
 Part A is then updated to say which of those observations this project adopted and which it did not.

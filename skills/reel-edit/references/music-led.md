@@ -16,7 +16,7 @@ the cuts land on beats instead of on words.
 The person supplies the track (or says "none yet": then ask, do not pick one; see `music.md` for licensing and levels).
 
 ```
-node <SKILL_DIR>/scripts/beat-grid.mjs "music/track.mp3" --film-length 30
+node <SKILL_DIR>/scripts/beat-grid.mjs "<library>/music/track.mp3" --film-length 30
 ```
 
 Read `usable_in_points`. If `reliable` is false, say so: a montage cut to a track with no steady beat will feel loose,
@@ -24,7 +24,7 @@ and the options are another track or cutting by phrase instead (then use `--bpm`
 assumed). When there is a usable range, fit one grid over it and keep the result:
 
 ```
-node <SKILL_DIR>/scripts/beat-grid.mjs "music/track.mp3" --from <S> --to <E> --skip <S> --out work/stage2/music_grid.json
+node <SKILL_DIR>/scripts/beat-grid.mjs "<library>/music/track.mp3" --from <S> --to <E> --skip <S> --out behind-the-scenes/stage2/music_grid.json
 ```
 
 Have the person **listen** to the section before going on: a steady grid says nothing about whether the track suits the
@@ -32,7 +32,7 @@ video, and the sound is never heard by the agent.
 
 ## 2. The montage plan
 
-Index the B-roll first (`broll-indexing.md`), then write `work/stage2/montage_plan.json` (schema at the top of
+Index the B-roll first (`broll-indexing.md`), then write `behind-the-scenes/stage2/montage_plan.json` (schema at the top of
 `scripts/cut-to-beats.mjs`). Decide, in this order:
 
 1. **Order and story.** Even with no voice, a montage has a shape: an arrival or opening image, a build, a high point, a
@@ -49,7 +49,7 @@ Index the B-roll first (`broll-indexing.md`), then write `work/stage2/montage_pl
    chosen stretch is outside a window or the clip is marked soft or shaky, and stops when a clip has too little footage.
 
 ```
-node <SKILL_DIR>/scripts/cut-to-beats.mjs work/stage2/montage_plan.json work/stage2/montage.mp4 --draft
+node <SKILL_DIR>/scripts/cut-to-beats.mjs behind-the-scenes/stage2/montage_plan.json behind-the-scenes/stage2/montage.mp4 --draft
 ```
 
 `--draft` is a small fast preview for the approval stop; drop it for the final. `--no-render` only plans (checks the
@@ -61,7 +61,7 @@ Say that **bar alignment assumes film t=0 is a downbeat, which is not estimated.
 Grade the montage, before text and cards go on:
 
 ```
-node <SKILL_DIR>/scripts/apply-look.mjs work/stage2/montage.mp4 work/stage2/montage_look.mp4 --look film-warm --grain 8 --vignette 0.4 --strength 0.85
+node <SKILL_DIR>/scripts/apply-look.mjs behind-the-scenes/stage2/montage.mp4 behind-the-scenes/stage2/montage_look.mp4 --look film-warm --grain 8 --vignette 0.4 --strength 0.85
 # say in the report that the look was judged from still frames (a contact sheet), not watched in motion
 ```
 
@@ -77,8 +77,8 @@ cards from `overlays.md` (`location-stamp`, `timestamp`, `product-tag`, `step`..
 ## 5. Mix and QC
 
 ```
-node <SKILL_DIR>/scripts/mix-music.mjs work/stage3/render_raw.mp4 exports/<slug>_v1.mp4 --music "music/track.mp3" --music-start <skip_file_seconds> [--sfx work/stage3/sfx_plan.json]
-node <SKILL_DIR>/scripts/qc.mjs exports/<slug>_v1.mp4 --timeline work/stage2/montage.timeline.json --retention work/stage2/retention_plan.json
+node <SKILL_DIR>/scripts/mix-music.mjs behind-the-scenes/stage3/render_raw.mp4 final-videos/<slug>_v1.mp4 --music "<library>/music/track.mp3" --music-start <skip_file_seconds> [--sfx behind-the-scenes/stage3/sfx_plan.json]
+node <SKILL_DIR>/scripts/qc.mjs final-videos/<slug>_v1.mp4 --timeline behind-the-scenes/stage2/montage.timeline.json --retention behind-the-scenes/stage2/retention_plan.json
 ```
 
 `mix-music.mjs` fades the track, places any approved sound effects, and normalises loudness. It warns when a very peaky

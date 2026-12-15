@@ -7,13 +7,13 @@
 //          [--x-percent]                         the curve's x is "% of the video", not seconds (needs --duration)
 //          [--min-drop 4]                        report a drop of at least this many percentage points within --window (default 4)
 //          [--window 1] [--top 5]
-//          [--timeline work/stage1/aroll_clean.timeline.json | work/stage2/montage.timeline.json] [--plan work/stage2/broll_plan.json]
-//          [--retention work/stage2/retention_plan.json] [--overlays work/stage3/overlays_spec.json] [--words work/stage1/aroll_clean.words.json]
+//          [--timeline behind-the-scenes/stage1/aroll_clean.timeline.json | behind-the-scenes/stage2/montage.timeline.json] [--plan behind-the-scenes/stage2/broll_plan.json]
+//          [--retention behind-the-scenes/stage2/retention_plan.json] [--overlays behind-the-scenes/stage3/overlays_spec.json] [--words behind-the-scenes/stage1/aroll_clean.words.json]
 //          [--max-gap 4 --rehook-max 12]         the thresholds the edit was built to (for the "possible reasons")
 //          [--title "road to sub 140 intro v4"]  label for the record
-//          [--append docs/learnings.md]          add a dated entry (never overwrites); with --record docs/learnings.json also keeps the numbers
-//          [--record docs/learnings.json]
-//          [--calibrate docs/learnings.json]     with no curve: suggest thresholds from the reels recorded so far (needs 3+)
+//          [--append my-style/what-worked.md]          add a dated entry (never overwrites); with --record my-style/what-worked.json also keeps the numbers
+//          [--record my-style/what-worked.json]
+//          [--calibrate my-style/what-worked.json]     with no curve: suggest thresholds from the reels recorded so far (needs 3+)
 //          [--json]
 // Curve formats: CSV, semicolon (decimal commas such as 97,3) or tab-separated "second,percent" (header optional; extra columns ignored;
 // the x column may also be m:ss or h:mm:ss; % signs, quotes and a BOM are fine; values 0-1 are read as shares). Points more than a
@@ -49,7 +49,7 @@ if (args.opt("calibrate", null)) {
 }
 
 const file = args.pos[0];
-if (!file) die("Usage: node retention-curve.mjs <curve.csv|json> [--duration S] [--x-percent] [--min-drop 4] [--timeline f] [--plan f] [--retention f] [--overlays f] [--words f] [--append docs/learnings.md] [--record docs/learnings.json] | --calibrate docs/learnings.json");
+if (!file) die("Usage: node retention-curve.mjs <curve.csv|json> [--duration S] [--x-percent] [--min-drop 4] [--timeline f] [--plan f] [--retention f] [--overlays f] [--words f] [--append my-style/what-worked.md] [--record my-style/what-worked.json] | --calibrate my-style/what-worked.json");
 if (!existsSync(file)) die(`Not found: ${file}`);
 
 // ---- read the curve into [{ t, pct }] ----

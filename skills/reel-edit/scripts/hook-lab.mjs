@@ -7,10 +7,10 @@
 //   --shift-plan  move a B-roll plan, overlay spec, retention plan or SFX plan by that shift
 //
 // Usage:
-//   node <SKILL_DIR>/scripts/hook-lab.mjs --words work/stage1/aroll_clean.words.json --suggest [--top 6]
-//   node <SKILL_DIR>/scripts/hook-lab.mjs --words work/stage1/aroll_clean.words.json --source work/stage1/aroll_clean.mp4 \
-//          --pull 31.2,35.0 --out work/stage2/hook_cold [--question "Do you make this mistake?"] [--text-card "3 mistakes that cost runners races"]
-//   node <SKILL_DIR>/scripts/hook-lab.mjs --shift-plan work/stage2/broll_plan.json --kind broll|overlays|retention|sfx --by 3.9 --out work/stage2/hook_cold.broll_plan.json
+//   node <SKILL_DIR>/scripts/hook-lab.mjs --words behind-the-scenes/stage1/aroll_clean.words.json --suggest [--top 6]
+//   node <SKILL_DIR>/scripts/hook-lab.mjs --words behind-the-scenes/stage1/aroll_clean.words.json --source behind-the-scenes/stage1/aroll_clean.mp4 \
+//          --pull 31.2,35.0 --out behind-the-scenes/stage2/hook_cold [--question "Do you make this mistake?"] [--text-card "3 mistakes that cost runners races"]
+//   node <SKILL_DIR>/scripts/hook-lab.mjs --shift-plan behind-the-scenes/stage2/broll_plan.json --kind broll|overlays|retention|sfx --by 3.9 --out behind-the-scenes/stage2/hook_cold.broll_plan.json
 //
 // --pull start,end   seconds in the cleaned A-roll; snapped OUTWARD to word edges (so no word is clipped) and the ends are kept
 //                    sentence-like. The line is repeated later in the film, as in any cold open: do not remove it from the body.

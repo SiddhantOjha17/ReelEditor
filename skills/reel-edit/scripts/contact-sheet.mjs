@@ -2,7 +2,7 @@
 // Contact sheet: one image with frames from across a video, so the whole film (or just its opening) can be LOOKED at in a
 // single glance. This is what the director's review reads: you cannot watch a video, but you can read a sheet of frames.
 //
-// Usage: node <SKILL_DIR>/scripts/contact-sheet.mjs <video> --out work/review/sheet.jpg
+// Usage: node <SKILL_DIR>/scripts/contact-sheet.mjs <video> --out behind-the-scenes/review/sheet.jpg
 //          [--count 24]            frames spread evenly over the film (default 24)
 //          [--hook]                the opening instead: 12 frames across the first 3 s (a hook check)
 //          [--times 0.5,3,7.25]    exact times in seconds (overrides --count and --hook)

@@ -12,7 +12,7 @@ packs/<name>/
   onboarding.md       the niche's interview questions (asked after the generic ones)
 ```
 
-The agent finds a project's pack from `docs/pack.json` (`name`) and reads `<SKILL_DIR>/packs/<name>/hooks.md` and `onboarding.md` from the skill folder; they are not copied into the project.
+The agent finds a project's pack from `my-style/pack.json` (`name`) and reads `<SKILL_DIR>/packs/<name>/hooks.md` and `onboarding.md` from the skill folder; they are not copied into the project.
 
 ## The packs
 
@@ -27,8 +27,8 @@ The agent finds a project's pack from `docs/pack.json` (`name`) and reads `<SKIL
 
 Pick one when you set up a project: `node <SKILL_DIR>/scripts/init-project.mjs --pack <name>`.
 List them: `node <SKILL_DIR>/scripts/init-project.mjs --list-packs`.
-The pack's `pack.json` is copied to the project as `docs/pack.json`; the project's own `editing-rules.md` and
-`docs/styleguide.md` still win over it (see "Rules and precedence" in SKILL.md).
+The pack's `pack.json` is copied to the project as `my-style/pack.json`; the project's own `editing-rules.md` and
+`my-style/styleguide.md` still win over it (see "Rules and precedence" in SKILL.md).
 
 ## pack.json
 

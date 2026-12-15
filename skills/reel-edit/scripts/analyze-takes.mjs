@@ -2,7 +2,7 @@
 // Stage 1 analysis: measure the audio of each take and propose cut candidates. Replaces the throwaway
 // "level envelope" scripts. It only measures and proposes: the editor (you) decides what to cut.
 //
-// Usage: node <SKILL_DIR>/scripts/analyze-takes.mjs raw [--words work/stage1] [--out work/stage1/takes.json]
+// Usage: node <SKILL_DIR>/scripts/analyze-takes.mjs raw [--words behind-the-scenes/stage1] [--out behind-the-scenes/stage1/takes.json]
 //          [--min-pause 0.2] [--pad 0.06]
 //   raw             a folder or file(s) of A-roll takes
 //   --words DIR     optional: a folder holding <take basename>.words.json (or .json) from the transcriber, so

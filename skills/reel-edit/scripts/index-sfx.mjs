@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Index a sound-effects folder: measure every file and write sfx/manifest.json, and optionally build ONE audition
+// Index a sound-effects folder: measure every file and write <library>/sound-effects/manifest.json, and optionally build ONE audition
 // file so the person can listen to the whole library (the agent cannot hear audio).
 //
-// Usage: node <SKILL_DIR>/scripts/index-sfx.mjs [sfx] [--audition work/sfx_audition.wav] [--kind hit]
+// Usage: node <SKILL_DIR>/scripts/index-sfx.mjs [sfx] [--audition behind-the-scenes/sfx_audition.wav] [--kind hit]
 //   Measures per file: duration_s, peak_db (dBFS), peak_at_s (where the loudest sample is, used to land the
 //   effect on the picture), and guesses `kind` from the file name (ui | confirm | hit | whoosh | riser | accent | camera | body | timer | foley | idea | typing | paper | money | sticker).
 //   Re-running keeps what a person set (kind, tags, note, heard) and updates only the measurements.

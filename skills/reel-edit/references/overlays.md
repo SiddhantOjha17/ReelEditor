@@ -1,11 +1,11 @@
 # Overlay cards (Stage 3)
 
-Cards are data plus a theme, never a hand-written HTML file. Write `work/stage3/overlays_spec.json`, build it with
+Cards are data plus a theme, never a hand-written HTML file. Write `behind-the-scenes/stage3/overlays_spec.json`, build it with
 `build-overlays.mjs`, mount the result as one graphics host (`data-track-kind="graphics"`), then `check` and `snapshot`
 every card. The workout HUD is the `stat` card in the `bold-hud` theme.
 
 ```
-node <SKILL_DIR>/scripts/build-overlays.mjs work/stage3/overlays_spec.json studio/compositions/overlays.html --theme soft-glass
+node <SKILL_DIR>/scripts/build-overlays.mjs behind-the-scenes/stage3/overlays_spec.json video-series/compositions/overlays.html --theme soft-glass
 ```
 
 ## Spec
@@ -13,7 +13,7 @@ node <SKILL_DIR>/scripts/build-overlays.mjs work/stage3/overlays_spec.json studi
 ```json
 {
   "duration": 47.77,
-  "words": "work/stage1/aroll_clean.words.json",
+  "words": "behind-the-scenes/stage1/aroll_clean.words.json",
   "theme": "bold-hud",
   "cards": [
     { "type": "stat", "at": 1.6, "dur": 2.6, "value": "SUB 1:40", "label": "HALF MARATHON" },
@@ -48,7 +48,7 @@ Anchors: `top-left`, `top-center`, `top-right`, `mid-left`, `center`, `mid-right
 
 `bold-hud` (dark panel, accent bar, condensed capitals: the original workout look), `clean-card` (white rounded card),
 `soft-glass` (frosted pill), `editorial-light` (serif with a thin rule, no panel). A pack's `pack.json` can name a default.
-Override any key with `--style docs/overlay-theme.json` or a `theme` object in the spec: `font_family`, `label_font`,
+Override any key with `--style my-style/overlay-theme.json` or a `theme` object in the spec: `font_family`, `label_font`,
 `panel`, `text`, `muted`, `accent`, `accent_text`, `radius`, `border`, `value_size`, `label_size`, `upper`, `enter`.
 All theme fonts are ones HyperFrames bundles, so no `@font-face` is needed; a brand font needs its own file.
 

@@ -2,16 +2,16 @@
 // Quality check of a finished export against the project's rules. Measures, then prints a pass/fail table to paste
 // into the stop report. Everything here is MEASURED from the file; nothing is listened to.
 //
-// Usage: node <SKILL_DIR>/scripts/qc.mjs exports/<slug>_v1.mp4
+// Usage: node <SKILL_DIR>/scripts/qc.mjs final-videos/<slug>_v1.mp4
 //          [--width 1080 --height 1920 --fps 30]
 //          [--lufs -14 --lufs-low 0.8 --tp -1.4]    target, accepted shortfall below it (LU), true-peak ceiling (dBFS)
 //          [--max-gap 4 --max-static 5]              longest gap between visual changes / longest frozen hold (s)
-//          [--plan work/stage2/broll_plan.json]      cutaways: [{ id, start, end }] in film seconds
-//          [--timeline work/stage1/aroll_clean.timeline.json]   A-roll joins written by cut-aroll.mjs
-//          [--words work/stage1/aroll_clean.words.json]         word times: each cut-in's offset from the nearest word onset
+//          [--plan behind-the-scenes/stage2/broll_plan.json]      cutaways: [{ id, start, end }] in film seconds
+//          [--timeline behind-the-scenes/stage1/aroll_clean.timeline.json]   A-roll joins written by cut-aroll.mjs
+//          [--words behind-the-scenes/stage1/aroll_clean.words.json]         word times: each cut-in's offset from the nearest word onset
 //          [--broll-min 1.5 --broll-max 3.5 --cut-window 0.15]
-//          [--retention work/stage2/retention_plan.json]       retention + motion-budget checks (schema in references/retention.md)
-//          [--first-change 2.5 --rehook-max 12 --motion-budget 4]   thresholds; defaults come from docs/pack.json, then these numbers
+//          [--retention behind-the-scenes/stage2/retention_plan.json]       retention + motion-budget checks (schema in references/retention.md)
+//          [--first-change 2.5 --rehook-max 12 --motion-budget 4]   thresholds; defaults come from my-style/pack.json, then these numbers
 //          [--json]
 // Visual changes = scene-cut detection + the plan + the timeline. Gentle punch-ins and zooms are NOT detected, so a
 // gap that only a punch-in breaks is reported as WARN with that caveat, never silently passed.
@@ -31,7 +31,7 @@ const lufsT = args.num("lufs", -14), lufsLow = args.num("lufs-low", 0.8), tpMax 
 const maxGap = args.num("max-gap", 4), maxStatic = args.num("max-static", 5);
 const bMin = args.num("broll-min", 1.5), bMax = args.num("broll-max", 3.5), cutWin = args.num("cut-window", 0.15);
 
-// thresholds for the retention checks: flag > docs/pack.json > built-in default. They are starting hypotheses, not laws.
+// thresholds for the retention checks: flag > my-style/pack.json > built-in default. They are starting hypotheses, not laws.
 let packCfg = {};
 if (existsSync(P.packJson)) { try { packCfg = readJson(P.packJson); } catch { /* a broken pack file must not stop QC */ } }
 const firstChangeMax = args.num("first-change", packCfg.retention?.first_change_max ?? 2.5);

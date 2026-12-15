@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Stage 1 renderer: turn an approved cut list into one cleaned A-roll file.
-// Usage: node <SKILL_DIR>/scripts/cut-aroll.mjs work/stage1/segments.json work/stage1/aroll_clean.mp4
+// Usage: node <SKILL_DIR>/scripts/cut-aroll.mjs behind-the-scenes/stage1/segments.json behind-the-scenes/stage1/aroll_clean.mp4
 //          [--fps 30] [--size 1080x1920] [--upscale] [--draft] [--no-snap]
-// segments.json: [{ "file": "raw/clip1.mp4", "start": 1.22, "end": 5.58 }, ...]  (seconds, in play order)
+// segments.json: [{ "file": "footage/clip1.mp4", "start": 1.22, "end": 5.58 }, ...]  (seconds, in play order)
 //
 // - Every in/out point is snapped to a whole frame first, so audio and video have identical lengths at every
 //   join (no drift). Disable with --no-snap.

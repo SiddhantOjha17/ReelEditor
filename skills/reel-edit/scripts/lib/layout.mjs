@@ -106,13 +106,13 @@ export function layout(cwd = process.cwd()) {
 
 /**
  * Fill {{tokens}} in a template (rules, styleguide) with the folder names of the layout it is being copied into, so one template
- * reads right in both layouts: {{finals}} {{music}} {{styleguide}} {{footage}} {{work}} {{video}}.
+ * reads right in both layouts: {{finals}} {{music}} {{styleguide}} {{footage}} {{work}} {{video}} {{refs}}.
  */
 export function fillTemplate(text, kind) {
   const legacy = kind === "legacy";
   const map = legacy
-    ? { finals: "exports/", music: "music/", styleguide: "docs/styleguide.md", footage: "raw/", work: "work/", video: "studio/" }
-    : { finals: `${NAMES.finals}/`, music: `${NAMES.library}/${NAMES.libMusic}/`, styleguide: `${NAMES.myStyle}/${NAMES.styleguide}`, footage: `${NAMES.footage}/`, work: `${NAMES.work}/`, video: `${NAMES.video}/` };
+    ? { finals: "exports/", music: "music/", styleguide: "docs/styleguide.md", footage: "raw/", work: "work/", video: "studio/", refs: "references/" }
+    : { finals: `${NAMES.finals}/`, music: `${NAMES.library}/${NAMES.libMusic}/`, styleguide: `${NAMES.myStyle}/${NAMES.styleguide}`, footage: `${NAMES.footage}/`, work: `${NAMES.work}/`, video: `${NAMES.video}/`, refs: `${NAMES.library}/${NAMES.libRefs}/` };
   return String(text).replace(/\{\{(\w+)\}\}/g, (m, k) => (k in map ? map[k] : m));
 }
 

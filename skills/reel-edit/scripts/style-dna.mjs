@@ -2,7 +2,7 @@
 // Reference DNA: measure the style of a video as NUMBERS, then compare your edit against a reference. "Make it feel like this
 // one" becomes a checkable gap in pace, rhythm, brightness, colour and loudness instead of an impression.
 //
-// Usage: node <SKILL_DIR>/scripts/style-dna.mjs <video> [--out work/style/ref1.json] [--scene 0.3] [--json]
+// Usage: node <SKILL_DIR>/scripts/style-dna.mjs <video> [--out behind-the-scenes/style/ref1.json] [--scene 0.3] [--json]
 //        node <SKILL_DIR>/scripts/style-dna.mjs <your export.mp4> --ref references/a.mp4[,references/b.mp4] [--tol 30]
 //
 // Measures (all from the file): duration, size, fps; CUTS (scene-change detection): count, cuts per 10 s, time to the first cut,
