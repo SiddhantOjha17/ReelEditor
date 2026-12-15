@@ -31,7 +31,7 @@
    "peak_db": -3,
    "peak_at_s": 0.006,
    "tags": [],
-   "heard": false,
+   "heard": true,
    "note": ""
   },
   {
@@ -75,7 +75,7 @@
    "peak_db": -3,
    "peak_at_s": 0.023,
    "tags": [],
-   "heard": false,
+   "heard": true,
    "note": ""
   },
   {
@@ -86,7 +86,7 @@
    "peak_db": -3,
    "peak_at_s": 0.1,
    "tags": [],
-   "heard": false,
+   "heard": true,
    "note": ""
   },
   {
@@ -163,7 +163,7 @@
    "peak_db": -3,
    "peak_at_s": 0.025,
    "tags": [],
-   "heard": false,
+   "heard": true,
    "note": ""
   },
   {
@@ -317,7 +317,7 @@
    "peak_db": -3,
    "peak_at_s": 0.281,
    "tags": [],
-   "heard": false,
+   "heard": true,
    "note": ""
   },
   {
@@ -328,7 +328,7 @@
    "peak_db": -3,
    "peak_at_s": 0.004,
    "tags": [],
-   "heard": false,
+   "heard": true,
    "note": ""
   },
   {
@@ -339,7 +339,7 @@
    "peak_db": -3,
    "peak_at_s": 0.913,
    "tags": [],
-   "heard": false,
+   "heard": true,
    "note": ""
   },
   {
@@ -350,7 +350,7 @@
    "peak_db": -3,
    "peak_at_s": 0.005,
    "tags": [],
-   "heard": false,
+   "heard": true,
    "note": ""
   },
   {
@@ -361,7 +361,7 @@
    "peak_db": -3,
    "peak_at_s": 0.176,
    "tags": [],
-   "heard": false,
+   "heard": true,
    "note": ""
   },
   {
@@ -405,7 +405,7 @@
    "peak_db": -3,
    "peak_at_s": 0.053,
    "tags": [],
-   "heard": false,
+   "heard": true,
    "note": ""
   },
   {
@@ -416,7 +416,7 @@
    "peak_db": -3,
    "peak_at_s": 0.011,
    "tags": [],
-   "heard": false,
+   "heard": true,
    "note": ""
   },
   {
@@ -427,7 +427,7 @@
    "peak_db": -3,
    "peak_at_s": 0.022,
    "tags": [],
-   "heard": false,
+   "heard": true,
    "note": ""
   },
   {
@@ -471,7 +471,7 @@
    "peak_db": -3,
    "peak_at_s": 0.161,
    "tags": [],
-   "heard": false,
+   "heard": true,
    "note": ""
   },
   {

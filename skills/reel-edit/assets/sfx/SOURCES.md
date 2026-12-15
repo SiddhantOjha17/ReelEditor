@@ -12,7 +12,7 @@
 Kenney's packs are released under [Creative Commons Zero](https://creativecommons.org/publicdomain/zero/1.0/): free for personal and commercial use, credit not required. Credit goes to Kenney (kenney.nl) regardless.
 Each Kenney file was converted from its original format to mono 48 kHz WAV and scaled in level. Nothing else was changed.
 
-The effects have been measured but not all of them listened to by a person: `heard` is `false` in `manifest.json` until someone marks it.
+The effects have been measured; a person has listened to the 13 everyday-set files (marked `heard: true` in `manifest.json`), and the other 42 are measured only (`heard: false`).
 
 ## The Mixkit files (the everyday set)
 
