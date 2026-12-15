@@ -55,9 +55,13 @@ Your own files (`my-style/`, `library/`, your reels' `footage/`, `b-roll/` and `
 | You installed with | Update with |
 |---|---|
 | `git clone` + `--plugin-dir` | `git pull` inside the cloned `ReelEditor` folder, then restart Claude Code |
-| `npx skills add` | `npx skills update`, or run `npx skills add SiddhantOjha17/ReelEditor` again |
+| `npx skills add` | `npx skills update` (add `-y` to skip the questions), then restart Claude Code. Or run `npx skills add SiddhantOjha17/ReelEditor` again |
 | Copied the folder by hand | Download the repo again and replace `.claude/skills/reel-edit/` with the new `skills/reel-edit/` |
 | `claude plugin marketplace add` (earlier README) | That route was removed. Run `claude plugin marketplace remove reel-editor`, then use one of the options above |
+
+**Installed it as `fitness-edit` (the old name)?** The skill is now called `reel-edit`, and `fitness-edit` stays only as a small pointer to it. Run `npx skills update --discover` to also install `reel-edit`, or `npx skills add SiddhantOjha17/ReelEditor` again and pick `reel-edit`. Once `reel-edit` works for you, remove the old one with `npx skills remove fitness-edit`. Two copies side by side can both answer to your request, and the old one does not know the new folders.
+
+**Check it worked.** `npx skills list` shows `reel-edit`. In Claude Code, ask *"Run the reel-edit preflight check."* If it prints a layout line, the new version is the one running.
 
 **If the update changes the folder layout,** Claude tells you the next time you use the project: it explains what the new folders are, shows exactly what would move, and asks. Nothing moves until you say yes; you can say *not now* (it asks again next session) or *never*. Close any video preview, the HyperFrames studio and any File Explorer or Finder window inside the project first: Windows will not move files that are open, and if one is, nothing is changed. After it runs, `node <skill folder>/scripts/migrate-project.mjs --undo` puts every folder back. It works the same on Windows and Mac.
 
@@ -65,6 +69,6 @@ New versions are listed in `.claude-plugin/plugin.json` (`version`). Your existi
 
 ## 6. If something fails
 
-- Run `node <skill folder>/scripts/doctor.mjs`. It lists what is missing and how to install it.
+- Run `node <skill folder>/scripts/doctor.mjs` (or ask Claude: *"Run the reel-edit preflight check."*). It lists what is missing and how to install it.
 - Check the skill's own tests: `node skills/reel-edit/scripts/test/smoke.mjs`
 - Known traps are in `skills/reel-edit/references/pitfalls.md`.

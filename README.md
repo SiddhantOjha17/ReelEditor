@@ -98,7 +98,7 @@ Your own files (`editing-rules.md`, `my-style/styleguide.md`, `footage/`, `b-rol
 | You installed with | Update with |
 |---|---|
 | `git clone` + `--plugin-dir` | `git pull` inside the cloned `ReelEditor` folder, then restart Claude Code |
-| `npx skills add` | `npx skills update`, or run `npx skills add SiddhantOjha17/ReelEditor` again |
+| `npx skills add` | `npx skills update` (add `-y` to skip the questions), or run `npx skills add SiddhantOjha17/ReelEditor` again. Installed as `fitness-edit`? Run `npx skills update --discover` to get `reel-edit` too (details in HOW-TO-RUN.md) |
 | Copied the folder by hand | Download the repo again and replace `.claude/skills/reel-edit/` with the new `skills/reel-edit/` |
 | `claude plugin marketplace add` (earlier README) | That route was removed. Run `claude plugin marketplace remove reel-editor`, then use one of the options above |
 
