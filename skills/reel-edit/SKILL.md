@@ -1,9 +1,34 @@
 ---
 name: reel-edit
-description: Edit raw phone footage into a finished vertical reel (9:16, or 16:9 if asked) in three approval-gated stages - clean A-roll, B-roll and pacing, then captions, overlays and the audio mix. Niche packs tune it for a type of reel (fitness today; more are added under packs/). Use when asked to edit, cut, caption, add B-roll or music to, or export footage in footage/ (with b-roll/, music/, sfx/, final-videos/), to index a b-roll folder, to set up a project's editing rules, caption style or niche pack, or to apply editing-rules.md. Works the same on Windows and Mac. Not for changing a finished export's pixels without the project.
+description: Edit phone footage into a finished vertical reel (9:16, or 16:9 if asked) - cut out the dead air, add B-roll, captions, on-screen cards, music and sound effects, and check the result with real measurements. It asks before each big step, remembers the creator's style, and keeps every reel in its own folder, alone or as an episode of a series. Ready-made styles for fitness, travel vlogs, GRWM, day-in-the-life, recipes and explainers. Use when asked to make, edit, cut, caption or export a reel, to add B-roll, music or sound effects, to start another reel or the next episode of a series, to start over, to set up a style or editing rules, to index a B-roll folder, or to move an older project to the new folders. Works the same on Windows and Mac.
 ---
 
 # reel-edit
+
+## In plain words
+
+You give it phone footage. It gives you back a finished reel and tells you exactly what it did. It stops and asks before the big steps, so nothing surprising ends up in your video.
+
+**What you can say**
+
+| You say | What happens |
+|---|---|
+| "Edit my reel" / "make a reel from this" | A new folder for the reel. You drop your takes in `footage/`. It cuts, adds B-roll, captions, music and sound effects. |
+| "Another reel" / "start a new one" | A fresh folder. Your style carries over, and it asks "same as last time?" |
+| "Next episode of <series>" | The next numbered episode. It asks whether the hook plays before the series intro. |
+| "Start this one over" | The old attempt moves to `earlier-attempts/`. Your takes and finished videos stay. Nothing is deleted. |
+| "Ask me about my style" | A short interview. It writes your rules once and uses them every time. |
+| "Make a no-music version" / "make it 4:5" | New files in `final-videos/`. Earlier versions are never overwritten. |
+
+**How a reel goes.** (1) Clean the talking: cut pauses and fumbles. You approve the plan, then the result. (2) Cover it with B-roll and fix the pacing. You approve the cutaway table. (3) Captions, cards and the audio mix, then a measured check. You get a short note: what is in it, the loudness, anything weak, and what you might want to change.
+
+**What it will not do.** Invent a number, name or claim you did not say. Edit or delete your original footage. Overwrite a finished video. Claim it *heard* something: sound is measured, and it says so.
+
+**Where things live.** One `my-style/` (your rules), one `library/` (music, sound effects, B-roll you reuse), and a folder per reel. `START-HERE.md` in your project says where to drop things.
+
+Everything below is for Claude: the exact rules, folders and tools.
+
+## How this skill works
 
 A repeatable pipeline for short vertical videos: usually a person talking to camera (A-roll), cutaways (B-roll), optional music, captions and minimal overlays. It is **style-agnostic**: everything that differs between creators (caption look, pacing, whether generated visuals or music are welcome, loudness, overlay numbers) lives in the project's `editing-rules.md` and `my-style/styleguide.md`, never in this skill.
 
@@ -27,6 +52,8 @@ A repeatable pipeline for short vertical videos: usually a person talking to cam
 - **Long FFmpeg filter graphs go in a file** (the scripts do this: Windows limits a command to about 8,000 characters). Do not use `drawtext` (not in every build): look at frames as JPEGs.
 - **Preflight once per session:** `node <SKILL_DIR>/scripts/doctor.mjs`. If something is missing it prints the install hint (Mac `brew install ffmpeg`; Windows `winget install Gyan.FFmpeg`; Node from nodejs.org). Do not run installers yourself. The `hyperframes` skill (the render engine) is installed with `npx skills add heygen-com/hyperframes`: cutting, mixing and QC work without it, rendering does not.
 - **HyperFrames CLI:** `npx hyperframes <command>`, or the launcher the `/hyperframes` skill names.
+
+**Talking to the person.** Plain words, no folder jargon unless they use it. Say what you are about to do before a long step, and what you found after it. Keep each message to what they need to decide. Put the one question you need answered last, in a paragraph of its own. Report measured numbers as measured and looked-at things as looked at. When something is a choice (a look, a caption style, a sound), offer two or three concrete options, not an open question.
 
 ## 2. Project layout: a folder per reel
 
@@ -111,7 +138,7 @@ Read the rules first (`layout.mjs` lists the rules files, most specific first: a
 | `cut-to-beats.mjs <plan.json> <out.mp4>` | Music-led: lay clips and photos on the beat grid (rhythm presets, slow motion, speed ramps) and render the muted montage |
 | `apply-look.mjs <in> <out> --look <name>` | Colour look (film-warm, clean-bright, moody, mono-soft, golden) with strength, grain, vignette; FFmpeg built-ins only |
 | `mix-music.mjs <picture> <out> --music <file>` | Music-led audio: the track as the soundtrack, optional effects, loudness and limiter (no voice needed) |
-| `build-captions.mjs <spec.json> <out.html>` | Captions composition from words, chunks and a style preset; `--glossary docs/glossary.json` fixes how names and jargon are written |
+| `build-captions.mjs <spec.json> <out.html>` | Captions composition from words, chunks and a style preset; `--glossary my-style/glossary.json` fixes how names and jargon are written |
 | `plan-punchins.mjs --spec <captions_spec>` | Plan a few punch-ins on the emphasised words (spaced, clear of cutaways and cuts, within budget); writes effects for the retention plan and a GSAP snippet |
 | `hook-lab.mjs --suggest` / `--pull S,E` | Rank cold-open lines; build the cold-open variant and its shifted words; shift other plans (`references/hook-lab.md`) |
 | `retention-curve.mjs <curve>` | After posting: where viewers left and what the edit was doing there; records learnings and calibrates thresholds (`references/analytics-loop.md`) |
