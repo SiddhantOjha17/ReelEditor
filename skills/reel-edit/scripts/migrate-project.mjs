@@ -244,7 +244,16 @@ for (const f of [`${NAMES.myStyle}/${NAMES.project}`, NAMES.startHere]) if (exis
 if (existsSync(R(".gitignore"))) {
   const g = readText(R(".gitignore"));
   if (!g.includes(`**/${NAMES.footage}/`)) {
-    const block = `\n# reel-edit layout ${LAYOUT_VERSION}\n${[`${NAMES.library}/${NAMES.libBroll}/`, `${NAMES.library}/${NAMES.libMusic}/`, `${NAMES.library}/${NAMES.libSfx}/`, `**/${NAMES.footage}/`, `**/${NAMES.finals}/`, `**/${NAMES.attempts}/`, `**/${NAMES.video}/assets/`, `**/${NAMES.video}/node_modules/`, `**/${NAMES.work}/**/*.mp4`, `**/${NAMES.work}/**/*.wav`].join("\n")}\n`;
+    // the person's own ignore rules for old paths (third-party frames, backups ...) follow the files to where they now are
+    const carried = [];
+    for (const raw of g.split(/\r?\n/)) {
+      const ln = raw.trim(); let m;
+      if (!ln || ln.startsWith("#") || ln.startsWith("!")) continue;
+      if ((m = /^(?:\/)?work\/(.+)$/.exec(ln))) carried.push(`**/${NAMES.work}/${m[1]}`);
+      else if ((m = /^(?:\/)?studio\/(.+)$/.exec(ln))) carried.push(`**/${NAMES.video}/${m[1]}`);
+      else if ((m = /^(?:\/)?docs\/(.+)$/.exec(ln))) carried.push(`${NAMES.myStyle}/${DOCS_MAP[m[1].replace(/\/$/, "")] ? DOCS_MAP[m[1].replace(/\/$/, "")] + (m[1].endsWith("/") ? "/" : "") : m[1]}`);
+    }
+    const block = `\n# reel-edit layout ${LAYOUT_VERSION}\n${[...new Set([...carried, `${NAMES.library}/${NAMES.libBroll}/`, `${NAMES.library}/${NAMES.libMusic}/`, `${NAMES.library}/${NAMES.libSfx}/`, `**/${NAMES.footage}/`, `**/${NAMES.finals}/`, `**/${NAMES.attempts}/`, `**/${NAMES.video}/assets/`, `**/${NAMES.video}/node_modules/`, `**/${NAMES.work}/**/*.mp4`, `**/${NAMES.work}/**/*.wav`])].join("\n")}\n`;
     appendFileSync(R(".gitignore"), block); log.gitignore_block = block;
   }
 }
