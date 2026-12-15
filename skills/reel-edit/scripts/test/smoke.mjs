@@ -7,6 +7,7 @@ import { mkdtempSync, mkdirSync, rmSync, existsSync, writeFileSync, readFileSync
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillTemplate } from "../lib/layout.mjs";
 
 const SCRIPTS = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = mkdtempSync(join(tmpdir(), "reel-edit-smoke-"));
@@ -311,10 +312,10 @@ try {
   r = script("clean-work.mjs", []);
   ok("clean-work dry run lists files and deletes nothing", r.status === 0 && existsSync(join(root, "work/out/aroll.mp4")), r.stderr);
   const fresh = mkdtempSync(join(tmpdir(), "reel-edit-init-"));
-  r = script("init-project.mjs", [], fresh);
+  r = script("init-project.mjs", ["--legacy"], fresh);
   ok("init-project scaffolds folders and the rules file", r.status === 0 && existsSync(join(fresh, "raw")) && existsSync(join(fresh, "editing-rules.md")) && existsSync(join(fresh, ".gitignore")) && existsSync(join(fresh, "docs", "styleguide.md")), r.stderr);
   writeFileSync(join(fresh, "editing-rules.md"), "mine");
-  script("init-project.mjs", [], fresh);
+  script("init-project.mjs", ["--legacy"], fresh);
   ok("init-project copies the starter sound effects and their index", existsSync(join(fresh, "sfx", "manifest.json")) && existsSync(join(fresh, "sfx", "SOURCES.md")) && existsSync(join(fresh, "sfx", "hit_punch_medium.wav")));
   ok("init-project never overwrites an existing rules file", readFileSync(join(fresh, "editing-rules.md"), "utf8") === "mine");
   rmSync(fresh, { recursive: true, force: true });
@@ -651,10 +652,10 @@ try {
   const withPack = mkdtempSync(join(tmpdir(), "reel-edit-pack-"));
   r = script("init-project.mjs", ["--list-packs"], withPack);
   ok("init-project --list-packs lists the fitness pack and creates nothing", r.status === 0 && /^fitness\t/m.test(r.stdout) && !existsSync(join(withPack, "raw")), r.stderr);
-  r = script("init-project.mjs", ["--pack", "fitness", "--no-sfx"], withPack);
+  r = script("init-project.mjs", ["--legacy", "--pack", "fitness", "--no-sfx"], withPack);
   ok("init-project --pack fitness scaffolds the project and records the pack", r.status === 0 && existsSync(join(withPack, "docs", "pack.json")) && JSON.parse(readFileSync(join(withPack, "docs", "pack.json"), "utf8")).name === "fitness", r.stderr);
-  ok("fitness pack rules are identical to the generic rules template", existsSync(join(withPack, "editing-rules.md")) && readFileSync(join(withPack, "editing-rules.md"), "utf8") === readFileSync(join(ASSETS, "editing-rules.template.md"), "utf8"));
-  ok("fitness pack styleguide is identical to the generic styleguide template", existsSync(join(withPack, "docs", "styleguide.md")) && readFileSync(join(withPack, "docs", "styleguide.md"), "utf8") === readFileSync(join(ASSETS, "styleguide.template.md"), "utf8"));
+  ok("fitness pack rules are identical to the generic rules template", existsSync(join(withPack, "editing-rules.md")) && readFileSync(join(withPack, "editing-rules.md"), "utf8") === fillTemplate(readFileSync(join(ASSETS, "editing-rules.template.md"), "utf8"), "legacy"));
+  ok("fitness pack styleguide is identical to the generic styleguide template", existsSync(join(withPack, "docs", "styleguide.md")) && readFileSync(join(withPack, "docs", "styleguide.md"), "utf8") === fillTemplate(readFileSync(join(ASSETS, "styleguide.template.md"), "utf8"), "legacy"));
   rmSync(withPack, { recursive: true, force: true });
 
   // every pack must be internally consistent and agree with the scripts it configures
@@ -700,8 +701,8 @@ try {
     if (pj.mode === "talking-head" && rm && rm !== "talking-head") probs.push(`rules say Reel mode ${rm}`);
     ok(`pack ${name} is consistent with the scripts and the rules template`, probs.length === 0, probs.join("; "));
     const pd = mkdtempSync(join(tmpdir(), "reel-edit-pk-"));
-    r = script("init-project.mjs", ["--pack", name, "--no-sfx"], pd);
-    ok(`init-project --pack ${name} works`, r.status === 0 && readFileSync(join(pd, "editing-rules.md"), "utf8") === rules && existsSync(join(pd, "docs", "pack.json")), r.stderr);
+    r = script("init-project.mjs", ["--legacy", "--pack", name, "--no-sfx"], pd);
+    ok(`init-project --pack ${name} works`, r.status === 0 && readFileSync(join(pd, "editing-rules.md"), "utf8") === fillTemplate(rules, "legacy") && existsSync(join(pd, "docs", "pack.json")), r.stderr);
     rmSync(pd, { recursive: true, force: true });
   }
   const bad = mkdtempSync(join(tmpdir(), "reel-edit-badpack-"));
@@ -766,6 +767,171 @@ try {
   r2 = tb([join(tbsDir, "c", "x.html")]);
   ok("build-text-behind needs --text", r2.status !== 0 && /Usage/.test(r2.stderr), r2.stderr);
   rmSync(tbsDir, { recursive: true, force: true });
+}
+
+// ---- folder layout 2: init-project, new-reel, layout, migrate-project (old flat -> new), on any OS ----
+{
+  const { createHash } = await import("node:crypto");
+  const lay = mkdtempSync(join(tmpdir(), "reel-edit-lay-"));
+  const run = (name, argv, cwd, env = {}) => spawnSync(process.execPath, [join(SCRIPTS, name), ...argv], { cwd, encoding: "utf8", env: { ...process.env, ...env } });
+  const exists = (...p) => existsSync(join(lay, ...p));
+  // init-project: the new layout by default
+  let q = run("init-project.mjs", ["--pack", "travel-vlog"], lay);
+  ok("init-project (default) creates my-style, library, one-off-reels, series, START-HERE and the project marker", q.status === 0 && exists("my-style", "editing-rules.md") && exists("my-style", "styleguide.md") && exists("my-style", "pack.json") && exists("my-style", "project.json") && exists("library", "b-roll") && exists("library", "music") && exists("library", "sound-effects", "manifest.json") && exists("library", "style-references") && exists("one-off-reels") && exists("series") && exists("START-HERE.md") && !exists("raw") && !exists("work"), q.stdout + q.stderr);
+  ok("init-project prints only project-relative folder names", !q.stdout.includes(lay), q.stdout.slice(0, 200));
+  ok("init-project in the new layout fills the folder tokens ({{finals}} becomes final-videos/, nothing is left in braces)", /final-videos\//.test(readFileSync(join(lay, "my-style", "editing-rules.md"), "utf8")) && !/\{\{/.test(readFileSync(join(lay, "my-style", "editing-rules.md"), "utf8")));
+  ok("init-project in the new layout never leaves absolute paths in .gitignore and ignores footage and final videos", /\*\*\/footage\//.test(readFileSync(join(lay, ".gitignore"), "utf8")) && /\*\*\/final-videos\//.test(readFileSync(join(lay, ".gitignore"), "utf8")));
+  writeFileSync(join(lay, "my-style", "editing-rules.md"), "mine");
+  run("init-project.mjs", [], lay);
+  ok("init-project is safe to run again and never overwrites the rules", readFileSync(join(lay, "my-style", "editing-rules.md"), "utf8") === "mine");
+
+  // new-reel: one-off
+  q = run("new-reel.mjs", ["Gym tips!", "--date", "2026-12-15"], lay);
+  const one = q.status === 0 ? JSON.parse(q.stdout) : {};
+  ok("new-reel makes a dated one-off folder with footage, b-roll, final-videos and behind-the-scenes", one.created === "one-off-reels/2026-12-15-gym-tips" && ["footage", "b-roll", "final-videos", "behind-the-scenes"].every((d) => exists("one-off-reels", "2026-12-15-gym-tips", d)), q.stdout + q.stderr);
+  const reelJson = (...p) => JSON.parse(readFileSync(join(lay, ...p, "behind-the-scenes", "reel.json"), "utf8"));
+  ok("new-reel records the title, status and pack (taken from my-style) in reel.json, and a resume state", reelJson("one-off-reels", "2026-12-15-gym-tips").status === "in_progress" && reelJson("one-off-reels", "2026-12-15-gym-tips").pack === "travel-vlog" && JSON.parse(readFileSync(join(lay, "one-off-reels", "2026-12-15-gym-tips", "behind-the-scenes", "state.json"), "utf8")).approved.length === 0);
+  ok("new-reel refuses a reel that already exists", run("new-reel.mjs", ["Gym tips", "--date", "2026-12-15"], lay).status !== 0);
+  // layout from inside the reel
+  const reelDir = join(lay, "one-off-reels", "2026-12-15-gym-tips");
+  const lj = JSON.parse(run("layout.mjs", ["--json"], reelDir).stdout);
+  ok("layout.mjs inside a reel: footage, final-videos, behind-the-scenes, video-series and the shared library and rules are found", lj.kind === "reel" && lj.paths.footage === "footage" && lj.paths.finals === "final-videos" && lj.paths.work === "behind-the-scenes" && lj.paths.video === "video-series" && lj.paths.music === "../../library/music" && lj.paths.sfx === "../../library/sound-effects" && lj.paths.rules === "../../my-style/editing-rules.md", JSON.stringify(lj.paths));
+  ok("layout.mjs at the project root says it is a project, not a reel", JSON.parse(run("layout.mjs", ["--json"], lay).stdout).kind === "project");
+  // scripts take their defaults from the layout
+  mkdirSync(join(reelDir, "behind-the-scenes", "stage1"), { recursive: true }); writeFileSync(join(reelDir, "behind-the-scenes", "stage1", "x.wav"), "x");
+  q = run("clean-work.mjs", [], reelDir);
+  ok("clean-work looks in behind-the-scenes/ inside a new-layout reel", q.status === 0 && /behind-the-scenes/.test(q.stdout) && /x\.wav/.test(q.stdout), q.stdout + q.stderr);
+  q = run("doctor.mjs", ["--json"], reelDir);
+  const dj = JSON.parse(q.stdout);
+  ok("doctor --json reports the layout, and no update to offer on the current layout", dj.layout.kind === "reel" && dj.layout.update_available === false && dj.layout.prompt_the_user === false, JSON.stringify(dj.layout));
+
+  // series
+  q = run("new-reel.mjs", ["--new-series", "Road to sub 140"], lay);
+  ok("new-reel --new-series creates series.json, series-style, brand, what-worked.md and episodes", q.status === 0 && exists("series", "road-to-sub-140", "series.json") && exists("series", "road-to-sub-140", "series-style", "editing-rules.md") && exists("series", "road-to-sub-140", "brand") && exists("series", "road-to-sub-140", "what-worked.md") && exists("series", "road-to-sub-140", "episodes"), q.stdout + q.stderr);
+  ok("new-reel --new-series refuses an existing series", run("new-reel.mjs", ["--new-series", "Road to sub 140"], lay).status !== 0);
+  q = run("new-reel.mjs", ["Intro", "--series", "road-to-sub-140"], lay);
+  const ep1 = JSON.parse(q.stdout);
+  q = run("new-reel.mjs", ["First long run", "--series", "road-to-sub-140"], lay);
+  const ep2 = JSON.parse(q.stdout);
+  ok("new-reel --series numbers episodes in order (ep-01, ep-02)", /episodes\/ep-01-intro$/.test(ep1.created) && /episodes\/ep-02-first-long-run$/.test(ep2.created) && ep2.episode === 2, JSON.stringify([ep1.created, ep2.created]));
+  ok("a new episode offers the previous episode's choices as defaults (never applies them)", ep2.defaults_from_last_reel && /ep-01-intro$/.test(ep2.defaults_from_last_reel.from) && ep1.defaults_from_last_reel === null);
+  ok("new-reel refuses an unknown series and says what exists", (() => { const x = run("new-reel.mjs", ["X", "--series", "nope"], lay); return x.status !== 0 && /road-to-sub-140/.test(x.stderr); })());
+  const epDir = join(lay, ep2.created);
+  const ej = JSON.parse(run("layout.mjs", ["--json"], epDir).stdout);
+  ok("layout.mjs inside an episode finds the series, the series rules before the general ones, and the series' what-worked.md", ej.series === "road-to-sub-140" && ej.episode === 2 && ej.paths.learnings === "../../what-worked.md" && ej.rules_files_most_specific_first[0] === "../../series-style/editing-rules.md" && ej.rules_files_most_specific_first.length === 2, JSON.stringify(ej));
+  q = run("new-reel.mjs", ["--list"], lay);
+  ok("new-reel --list shows every reel and episode with its status", /one-off-reels\/2026-12-15-gym-tips/.test(q.stdout) && /ep-01-intro/.test(q.stdout) && /ep-02-first-long-run/.test(q.stdout) && /in_progress/.test(q.stdout), q.stdout);
+
+  // restart / restore: nothing is deleted
+  writeFileSync(join(epDir, "footage", "take1.mp4"), "T"); writeFileSync(join(epDir, "final-videos", "v1.mp4"), "F");
+  mkdirSync(join(epDir, "video-series", "assets"), { recursive: true }); writeFileSync(join(epDir, "video-series", "index.html"), "<html>"); writeFileSync(join(epDir, "video-series", "assets", "big.mp4"), "BIG");
+  mkdirSync(join(epDir, "behind-the-scenes", "stage1"), { recursive: true }); writeFileSync(join(epDir, "behind-the-scenes", "plan.json"), "{\"a\":1}"); writeFileSync(join(epDir, "behind-the-scenes", "stage1", "draft.mp4"), "D");
+  q = run("new-reel.mjs", ["--restart"], epDir);
+  const rs = q.status === 0 ? JSON.parse(q.stdout) : {};
+  const att = rs.moved_to ? join(epDir, rs.moved_to) : "";
+  function basenameOf(p) { return p.split("/").pop(); }
+  ok("restart keeps footage/ and final-videos/, and moves behind-the-scenes/ and video-series/ into earlier-attempts/ (nothing deleted)", existsSync(join(epDir, "footage", "take1.mp4")) && existsSync(join(epDir, "final-videos", "v1.mp4")) && existsSync(join(att, "behind-the-scenes", "plan.json")) && existsSync(join(att, "video-series", "assets", "big.mp4")) && !existsSync(join(epDir, "video-series")) && !existsSync(join(epDir, "behind-the-scenes", "plan.json")), q.stdout + q.stderr);
+  ok("restart gives a fresh reel.json (same identity, one more attempt) and an empty resume state", reelJsonAt(epDir).attempts === 1 && reelJsonAt(epDir).episode === 2 && JSON.parse(readFileSync(join(epDir, "behind-the-scenes", "state.json"), "utf8")).approved.length === 0);
+  function reelJsonAt(d) { return JSON.parse(readFileSync(join(d, "behind-the-scenes", "reel.json"), "utf8")); }
+  q = run("new-reel.mjs", ["--restore", basenameOf(rs.moved_to || "x")], epDir);
+  ok("restore brings the earlier attempt back and saves the current work as another attempt first", q.status === 0 && existsSync(join(epDir, "behind-the-scenes", "plan.json")) && existsSync(join(epDir, "video-series", "assets", "big.mp4")) && /before-restore/.test(q.stdout), q.stdout + q.stderr);
+  q = run("new-reel.mjs", ["--restart", "--slim"], epDir);
+  const rs2 = JSON.parse(q.stdout), att2 = join(epDir, rs2.moved_to);
+  ok("restart --slim removes only heavy media (video, audio, images) from the earlier attempt and keeps the plans", !existsSync(join(att2, "video-series", "assets", "big.mp4")) && !existsSync(join(att2, "behind-the-scenes", "stage1", "draft.mp4")) && existsSync(join(att2, "behind-the-scenes", "plan.json")) && existsSync(join(att2, "video-series", "index.html")) && existsSync(join(epDir, "footage", "take1.mp4")), q.stdout + q.stderr);
+  ok("new-reel --restore names the available attempts when given a wrong one", (() => { const x = run("new-reel.mjs", ["--restore", "nope"], epDir); return x.status !== 0 && /Available/.test(x.stderr); })());
+  ok("a reel started in a folder that is not a project explains how to set one up", (() => { const e = mkdtempSync(join(tmpdir(), "reel-edit-nop-")); const x = run("new-reel.mjs", ["A"], e); rmSync(e, { recursive: true, force: true }); return x.status !== 0 && /init-project/.test(x.stderr); })());
+  rmSync(lay, { recursive: true, force: true });
+
+  // ---- migrate-project: an old flat project ----
+  const old = mkdtempSync(join(tmpdir(), "reel-edit-old-"));
+  const w = (p, c) => { mkdirSync(dirname(join(old, p)), { recursive: true }); writeFileSync(join(old, p), c); };
+  w("raw/a.mp4", "take"); w("b-roll/c1.mp4", "clip"); w("music/song.mp3", "m"); w("sfx/pop.wav", "s"); w("references/ref.mp4", "r");
+  w("exports/road-to-sub-140-intro_v1.mp4", "v1"); w("studio/index.html", "<html>"); w("studio/assets/a.mp4", "x");
+  w("work/stage2/broll_plan.json", JSON.stringify([{ file: "b-roll/c1.mp4" }, { file: "b-roll/gone.mp4" }]));
+  w("work/stage1/segments.json", JSON.stringify([{ file: "raw/a.mp4", start: 1 }]));
+  w("work/stage1/aroll.words.json", JSON.stringify({ words: [{ word: "music" }, { word: "work/life" }, { word: "raw/footage" }], out: "work/stage1" }));
+  w("work/state.json", JSON.stringify({ slug: "road_to_sub_140_intro", stage: 2, approved: ["stop1"], files: { segments: "work/stage1/segments.json", aroll: "work/stage1/aroll_clean.mp4" } }));
+  w("editing-rules.md", "# rules\n- **Export path:** `exports/`\n- Transcribe `raw/`\n- guide in `docs/styleguide.md`\n- the word exports/ in prose stays\n");
+  w("docs/styleguide.md", "sg"); w("docs/pack.json", "{\"name\":\"fitness\"}"); w("docs/learnings.md", "# l"); w("docs/frames/f.jpg", "j"); w(".gitignore", "node_modules/\n"); w("skills-lock.json", "{}"); w("CHANGELOG.md", "# c");
+  const snap = () => { const h = createHash("sha256"); const walk = (d) => readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)).forEach((e) => { const p = join(d, e.name); if (e.name.startsWith(".reel-edit-migration")) return; if (e.isDirectory()) { h.update("D:" + p.slice(old.length)); walk(p); } else h.update("F:" + p.slice(old.length) + readFileSync(p)); }); walk(old); return h.digest("hex"); };
+  const before = snap();
+  ok("doctor on an old flat project says a newer layout is available and the person should be asked", (() => { const x = JSON.parse(run("doctor.mjs", ["--json"], old).stdout); return x.layout.kind === "legacy" && x.layout.update_available && x.layout.prompt_the_user; })());
+  q = run("migrate-project.mjs", ["--check", "--json"], old);
+  const ck = JSON.parse(q.stdout);
+  ok("migrate --check changes nothing and lists the moves, the plan paths to update and the rules words", snap() === before && ck.moves.length >= 12 && ck.path_strings_to_update === 4 && ck.folder_words_to_update_in_rules === 3 && ck.nothing_deleted === true && !readdirSync(old).includes(".reel-edit-migration"), q.stdout.slice(0, 400) + q.stderr);
+  ok("migrate --apply without --yes changes nothing and exits 2", (() => { const x = run("migrate-project.mjs", ["--apply"], old); return x.status === 2 && snap() === before; })());
+  // a move that fails part-way (a folder open in another program) must put everything back
+  q = run("migrate-project.mjs", ["--apply", "--yes"], old, { REEL_EDIT_MIGRATE_FAIL: "studio" });
+  ok("a failed move rolls everything back: the project is byte-identical to before and the person is told to close open programs", q.status !== 0 && snap() === before && /Close any program/.test(q.stderr) && !existsSync(join(old, ".reel-edit-migration")), q.stderr + q.stdout);
+  q = run("migrate-project.mjs", ["--apply", "--yes", "--series", "Road to sub 140", "--episode", "1"], old);
+  const ap = q.status === 0 ? JSON.parse(q.stdout) : {};
+  const E = "series/road-to-sub-140/episodes/ep-01-road-to-sub-140-intro";
+  const oj = (p) => JSON.parse(readFileSync(join(old, p), "utf8"));
+  ok("migrate --apply: footage, final videos, working files and the video project land in the episode folder", ap.migrated === true && ["footage/a.mp4", "final-videos/road-to-sub-140-intro_v1.mp4", "video-series/index.html", "video-series/assets/a.mp4", "behind-the-scenes/state.json", "behind-the-scenes/reel.json"].every((f) => existsSync(join(old, E, f))), q.stdout + q.stderr);
+  ok("migrate --apply: library and my-style get b-roll, music, sound effects, references, rules, styleguide, pack, learnings and frames", ["library/b-roll/c1.mp4", "library/music/song.mp3", "library/sound-effects/pop.wav", "library/style-references/ref.mp4", "my-style/editing-rules.md", "my-style/styleguide.md", "my-style/pack.json", "my-style/what-worked.md", "my-style/style-frames/f.jpg", "my-style/project.json", "START-HERE.md"].every((f) => existsSync(join(old, f))) && !existsSync(join(old, "raw")) && !existsSync(join(old, "docs")), "");
+  ok("migrate --apply: unrelated files (skills-lock.json, CHANGELOG.md) are left alone", existsSync(join(old, "skills-lock.json")) && existsSync(join(old, "CHANGELOG.md")));
+  ok("migrate --apply: plan paths are rewritten where the file exists at its new place (and only there)", oj(E + "/behind-the-scenes/stage1/segments.json")[0].file === "footage/a.mp4" && oj(E + "/behind-the-scenes/stage2/broll_plan.json")[0].file === "../../../../library/b-roll/c1.mp4" && oj(E + "/behind-the-scenes/stage2/broll_plan.json")[1].file === "b-roll/gone.mp4" && oj(E + "/behind-the-scenes/state.json").files.segments === "behind-the-scenes/stage1/segments.json" && oj(E + "/behind-the-scenes/state.json").files.aroll === "work/stage1/aroll_clean.mp4", "");
+  ok("migrate --apply: spoken words in a transcript are never rewritten ('music', 'work/life', 'raw/footage')", (() => { const x = oj(E + "/behind-the-scenes/stage1/aroll.words.json"); return x.words[0].word === "music" && x.words[1].word === "work/life" && x.words[2].word === "raw/footage" && x.out === "behind-the-scenes/stage1"; })());
+  const newRules = readFileSync(join(old, "my-style", "editing-rules.md"), "utf8");
+  ok("migrate --apply: folder words in the rules are updated (backticked names only)", /`final-videos\/`/.test(newRules) && /`footage\/`/.test(newRules) && /`my-style\/styleguide\.md`/.test(newRules) && /the word exports\/ in prose stays/.test(newRules), newRules);
+  ok("migrate --apply: the series scaffold, the episode's reel.json and the .gitignore block exist", existsSync(join(old, "series", "road-to-sub-140", "series.json")) && JSON.parse(readFileSync(join(old, E, "behind-the-scenes", "reel.json"), "utf8")).episode === 1 && /reel-edit layout 2/.test(readFileSync(join(old, ".gitignore"), "utf8")) && /^node_modules\//.test(readFileSync(join(old, ".gitignore"), "utf8")));
+  ok("after migrating, the new episode folder is recognised and doctor offers no update", (() => { const x = JSON.parse(run("doctor.mjs", ["--json"], join(old, E)).stdout); return x.layout.kind === "reel" && x.layout.update_available === false; })());
+  ok("running migrate again after it was applied does nothing (the project is no longer the old layout)", (() => { const x = run("migrate-project.mjs", ["--apply", "--yes"], old); return x.status === 0 && /Already on the current folder layout|not a reel-edit project/.test(x.stdout); })());
+  q = run("migrate-project.mjs", ["--undo"], old);
+  ok("migrate --undo restores the old project exactly (every file and folder, byte for byte), rules and .gitignore included", q.status === 0 && snap() === before, q.stdout + q.stderr);
+  // one-off migration and decline
+  q = run("migrate-project.mjs", ["--apply", "--yes", "--name", "Gym tips", "--date", "2026-12-15"], old);
+  ok("migrate --apply with no series makes one dated one-off reel", q.status === 0 && existsSync(join(old, "one-off-reels", "2026-12-15-gym-tips", "footage", "a.mp4")), q.stdout + q.stderr);
+  run("migrate-project.mjs", ["--undo"], old);
+  run("migrate-project.mjs", ["--decline"], old);
+  ok("migrate --decline is remembered: doctor stops asking, and --check still works", (() => { const x = JSON.parse(run("doctor.mjs", ["--json"], old).stdout); return x.layout.update_declined === true && x.layout.prompt_the_user === false && run("migrate-project.mjs", ["--check"], old).status === 0; })());
+  ok("migrating a project that is already on the new layout does nothing", (() => { const l2 = mkdtempSync(join(tmpdir(), "reel-edit-new-")); run("init-project.mjs", ["--no-sfx"], l2); const x = run("migrate-project.mjs", ["--check"], l2); rmSync(l2, { recursive: true, force: true }); return x.status === 0 && /Already on the current folder layout/.test(x.stdout); })());
+  rmSync(old, { recursive: true, force: true });
+}
+
+// ---- series: bumpers around an episode, and the consistency check ----
+{
+  const sr = mkdtempSync(join(tmpdir(), "reel-edit-ser-"));
+  const run = (name, argv, cwd) => spawnSync(process.execPath, [join(SCRIPTS, name), ...argv], { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const ff = (a) => spawnSync("ffmpeg", ["-nostdin", "-y", "-v", "error", ...a], { encoding: "utf8" });
+  run("init-project.mjs", ["--no-sfx"], sr); run("new-reel.mjs", ["--new-series", "Road"], sr);
+  for (const n of ["a", "b", "c"]) run("new-reel.mjs", [n, "--series", "road"], sr);
+  const S = join(sr, "series", "road");
+  ff(["-f", "lavfi", "-i", "color=c=blue:s=720x1280:r=24:d=1", "-pix_fmt", "yuv420p", join(S, "brand", "intro.mp4")]);
+  ff(["-f", "lavfi", "-i", "color=c=red:s=1080x1920:r=30:d=1", "-f", "lavfi", "-i", "sine=f=440:d=1", "-shortest", "-pix_fmt", "yuv420p", join(S, "brand", "outro.mp4")]);
+  const ep = (n) => join(S, "episodes", n);
+  const mkEp = (dir, name, extra = []) => ff(["-f", "lavfi", "-i", "testsrc2=s=360x640:r=30:d=6", "-f", "lavfi", "-i", "sine=f=300:d=6", "-shortest", ...extra, "-pix_fmt", "yuv420p", join(dir, "final-videos", name)]);
+  const e1 = ep("ep-01-a");
+  mkEp(e1, "x_v1.mp4");
+  let q = run("add-series-bumpers.mjs", [join("final-videos", "x_v1.mp4")], e1);
+  ok("add-series-bumpers refuses when series.json names no intro or outro", q.status !== 0 && /Nothing to add/.test(q.stderr), q.stderr);
+  const sj = JSON.parse(readFileSync(join(S, "series.json"), "utf8")); sj.intro = { file: "brand/intro.mp4" }; sj.outro = { file: "brand/outro.mp4" }; writeFileSync(join(S, "series.json"), JSON.stringify(sj));
+  q = run("add-series-bumpers.mjs", [join("final-videos", "x_v1.mp4")], e1);
+  const bj = q.status === 0 ? JSON.parse(q.stdout) : {};
+  ok("add-series-bumpers puts the intro first and the outro last: intro 1 s + episode 6 s + outro 1 s, in order", bj.timeline && bj.timeline.map((p) => p.piece).join() === "intro,episode,outro" && Math.abs(bj.duration_s - 8) < 0.15 && bj.timeline[1].starts_at_s === 1 && bj.timeline[2].starts_at_s === 7, q.stdout + q.stderr);
+  const pr = spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate", "-of", "csv=p=0", join(e1, "final-videos", "x_v1_series.mp4")], { encoding: "utf8" }).stdout;
+  ok("the joined film is 1080x1920 at 30 fps with sound, even though the intro was 720x1280 at 24 fps with none", /video,1080,1920,30\/1/.test(pr) && /audio/.test(pr), pr);
+  ok("add-series-bumpers never overwrites: running it again names the file and stops", (() => { const x = run("add-series-bumpers.mjs", [join("final-videos", "x_v1.mp4")], e1); return x.status !== 0 && /Refusing to overwrite/.test(x.stderr); })());
+  q = run("add-series-bumpers.mjs", [join("final-videos", "x_v1.mp4"), "--cold-open", "2", "--no-outro", "--out", join("final-videos", "cold.mp4")], e1);
+  const cj = q.status === 0 ? JSON.parse(q.stdout) : {};
+  ok("--cold-open 2 plays the hook, then the intro, then the rest (hook 0-2, intro 2-3, episode 3-7) and --no-outro leaves the outro off", cj.timeline && cj.timeline.map((p) => p.piece).join() === "hook,intro,episode" && cj.timeline[1].starts_at_s === 2 && cj.timeline[2].starts_at_s === 3 && Math.abs(cj.duration_s - 7) < 0.15, q.stdout + q.stderr);
+  ok("--cold-open outside the episode is refused", run("add-series-bumpers.mjs", [join("final-videos", "x_v1.mp4"), "--cold-open", "99", "--out", join("final-videos", "z.mp4")], e1).status !== 0);
+  // an episode flagged "hook before intro" must be given the hook length, never guessed
+  const rj = JSON.parse(readFileSync(join(e1, "behind-the-scenes", "reel.json"), "utf8")); rj.cold_open_before_intro = true; writeFileSync(join(e1, "behind-the-scenes", "reel.json"), JSON.stringify(rj));
+  q = run("add-series-bumpers.mjs", [join("final-videos", "x_v1.mp4"), "--out", join("final-videos", "w.mp4")], e1);
+  ok("an episode set to open with the hook refuses to guess its length and asks for --cold-open", q.status !== 0 && /--cold-open/.test(q.stderr), q.stderr);
+  // consistency
+  mkEp(ep("ep-02-b"), "x_v1.mp4"); mkEp(ep("ep-02-b"), "x_v1_no-music.mp4", ["-af", "volume=-20dB"]);
+  mkEp(ep("ep-03-c"), "c_v1.mp4");
+  q = run("series-check.mjs", [join("final-videos", "c_v1.mp4"), "--json"], ep("ep-03-c"));
+  const sc = q.status === 0 ? JSON.parse(q.stdout) : null;
+  ok("series-check compares an episode with the median of the other episodes' newest base videos (variants like _no-music are skipped)", q.status === 0 && sc && !/no-music/.test(q.stdout) && /within the allowance|match/i.test(JSON.stringify(sc)), q.stdout.slice(0, 300) + q.stderr);
+  mkEp(ep("ep-03-c"), "loud_v1.mp4", ["-af", "volume=+14dB"]);
+  q = run("series-check.mjs", [join("final-videos", "loud_v1.mp4")], ep("ep-03-c"));
+  ok("series-check flags an episode whose loudness is far from the series (and says what it cannot see)", /DIFF\s+loudness/.test(q.stdout) && /Cannot see/.test(q.stdout), q.stdout.slice(-500));
+  ok("series-check refuses outside a series", (() => { const x = run("series-check.mjs", [join(e1, "final-videos", "x_v1.mp4")], sr); return x.status !== 0 && /not an episode/.test(x.stderr); })());
+  ok("series-check needs another finished episode to compare with", (() => { const only = mkdtempSync(join(tmpdir(), "reel-edit-ser1-")); run("init-project.mjs", ["--no-sfx"], only); run("new-reel.mjs", ["--new-series", "Solo"], only); run("new-reel.mjs", ["one", "--series", "solo"], only); const d = join(only, "series", "solo", "episodes", "ep-01-one"); mkEp(d, "o_v1.mp4"); const x = run("series-check.mjs", [join("final-videos", "o_v1.mp4")], d); rmSync(only, { recursive: true, force: true }); return x.status !== 0 && /no other finished episode/.test(x.stderr); })());
+  rmSync(sr, { recursive: true, force: true });
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -9,7 +9,7 @@ A direct instruction in chat always wins over this file. Delete a line to fall b
 - **Frame rate:** 30 fps (use 60 only if the raw footage is 60)
 - **Platforms:** Reels, Shorts, TikTok
 - **Spoken language:** English
-- **Export path:** `exports/`, named `<slug>_v<N>[_variant].mp4`. Earlier exports are never overwritten.
+- **Export path:** `{{finals}}`, named `<slug>_v<N>[_variant].mp4`. Earlier exports are never overwritten.
 
 ## 2. Approval mode
 - **Mode:** gated
@@ -38,7 +38,7 @@ A direct instruction in chat always wins over this file. Delete a line to fall b
 
 ## 5. Stage 3: captions
 - **Style:** karaoke-word
-  (`karaoke-word` | `bold-block` | `clean` | `custom`, defined in `docs/styleguide.md`. Candidates are shown as stills before the final render.)
+  (`karaoke-word` | `bold-block` | `clean` | `custom`, defined in `{{styleguide}}`. Candidates are shown as stills before the final render.)
 - **Words per group:** 2 to 4
 - **Position:** lower third, below the face and inside the platform safe zone. Over B-roll, above the subject's head.
 - **Numbers:** written as digits ("3 steps", "6:30", "40%", not words)
@@ -52,8 +52,8 @@ A direct instruction in chat always wins over this file. Delete a line to fall b
 - **Never invent a number, a source or a claim.** If the speaker cites a study or a figure, the card shows exactly what they said.
 
 ## 7. Music
-- **Policy:** use music/ if present
-  (`none` | `use music/ if present` | `ask each time`)
+- **Policy:** use {{music}} if present
+  (`none` | `use {{music}} if present` | `ask each time`)
 - **Level under speech:** -24 dB (explainers need clear speech)
 - **Level between speech:** -17 dB (pauses and B-roll-only stretches)
 - **Beat-sync cuts:** only when `beat-grid.mjs` reports a steady grid; speech timing always wins

@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { npx, parseArgs, SKILL_REL } from "./lib/common.mjs";
 import { homedir } from "node:os";
+import { layout, paths, LAYOUT_VERSION } from "./lib/layout.mjs";
+const LP = paths();
 
 const args = parseArgs(process.argv.slice(2), ["json"]);
 const win = process.platform === "win32";
@@ -46,7 +48,7 @@ add("npx", nv.status === 0, nv.status === 0 ? String(nv.stdout).trim() : "not fo
 const hfCandidates = [".claude/skills/hyperframes", ".agents/skills/hyperframes", join(homedir(), ".claude", "skills", "hyperframes"), join(SKILL_REL, "..", "hyperframes")];
 const hfFound = hfCandidates.find((d) => existsSync(join(d, "SKILL.md")));
 add("hyperframes skill present", Boolean(hfFound), hfFound ? hfFound.split("\\").join("/") : "not found in the usual places", "Install it: npx skills add heygen-com/hyperframes (reel-edit renders with it; cutting, mixing and QC work without it)", false);
-add("studio/ project", existsSync("studio/index.html"), "studio/index.html", "Created in Stage 2: npx hyperframes init studio --example blank --resolution portrait --non-interactive --skip-skills --skip-transcribe", false);
+add(`${LP.video}/ project`, existsSync(`${LP.video}/index.html`), `${LP.video}/index.html`, `Created in Stage 2: npx hyperframes init ${LP.video} --example blank --resolution portrait --non-interactive --skip-skills --skip-transcribe`, false);
 
 // Disk
 try {
@@ -56,8 +58,18 @@ try {
 } catch { /* statfs not available */ }
 
 // Project layout
-for (const d of ["raw", "b-roll", "music", "sfx", "exports", "work", "docs"]) {
-  add(`folder ${d}/`, existsSync(d), existsSync(d) ? "present" : "missing", `Run: node ${SKILL_REL}/scripts/init-project.mjs`, false);
+// Project layout: which of the two layouts this folder is, and whether a newer one is on offer
+const LAY = layout();
+const layoutInfo = { kind: LAY.kind, layout_version: LAY.version, latest_layout_version: LAYOUT_VERSION, update_available: LAY.kind === "legacy", update_declined: LAY.kind === "legacy" && existsSync(".reel-edit-layout.json"), prompt_the_user: LAY.kind === "legacy" && !existsSync(".reel-edit-layout.json"), project_root: LAY.root ? LAY.rel(LAY.root) : null };
+if (LAY.kind === "legacy") {
+  add("folder layout", false, "older flat layout (raw/, work/, exports/ ...): still works", `A newer layout (a folder per reel, a series level, friendlier names) is available. Show it with: node ${SKILL_REL}/scripts/migrate-project.mjs --check`, false);
+  for (const d of ["raw", "b-roll", "music", "sfx", "exports", "work", "docs"]) add(`folder ${d}/`, existsSync(d), existsSync(d) ? "present" : "missing", `Run: node ${SKILL_REL}/scripts/init-project.mjs`, false);
+} else if (LAY.kind === "none") {
+  add("folder layout", false, "not inside a reel-edit project", `Run: node ${SKILL_REL}/scripts/init-project.mjs (in the folder you want as the project)`, false);
+} else {
+  add("folder layout", true, LAY.kind === "reel" ? `reel folder${LAY.reel?.series ? ` (episode ${LAY.reel.episode} of ${LAY.reel.series})` : ""}` : "project folder (not inside a reel: start one with new-reel.mjs)", "", false);
+  const need = LAY.kind === "reel" ? [LP.footage, LP.finals, LP.work, LP.music, LP.sfx] : [LP.music, LP.sfx, LP.libBroll];
+  for (const d of need) add(`folder ${d}/`, existsSync(d), existsSync(d) ? "present" : "missing", `Run: node ${SKILL_REL}/scripts/init-project.mjs${LAY.kind === "reel" ? " (library) or new-reel.mjs (reel)" : ""}`, false);
 }
 // optional add-on: text behind the subject (Python + a downloaded matting model). Never required.
 {
@@ -65,10 +77,10 @@ for (const d of ["raw", "b-roll", "music", "sfx", "exports", "work", "docs"]) {
   let st = null; try { st = JSON.parse(m.stdout); } catch { /* reported below */ }
   add("text-behind-subject add-on (optional)", !!(st && st.installed), st ? (st.installed ? `installed in ${st.folder}` : `not installed (Python for it: ${st.python_available ?? "none found, 3.10 to 3.13 needed"})`) : "could not check", "Optional: only for titles that sit behind the person. Install with: node " + SKILL_REL + "/scripts/matte-subject.mjs --setup --yes", false);
 }
-add("editing-rules.md", existsSync("editing-rules.md"), "project rules", "Missing: the skill will run first-run onboarding and create it from the template", false);
+add("editing rules", existsSync(LP.rules), LP.rules, "Missing: the skill will run first-run onboarding and create it from the template", false);
 
 const failedRequired = checks.filter((c) => c.required && !c.ok);
-if (args.has("json")) console.log(JSON.stringify({ ok: failedRequired.length === 0, platform: process.platform, checks }, null, 2));
+if (args.has("json")) console.log(JSON.stringify({ ok: failedRequired.length === 0, platform: process.platform, layout: layoutInfo, checks }, null, 2));
 else {
   console.log(`reel-edit doctor (${process.platform})`);
   for (const c of checks) {

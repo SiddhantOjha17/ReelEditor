@@ -17,6 +17,8 @@
 // references/retention.md: copy the "effects" into retention_plan.json. Cross-platform: Node only.
 import { existsSync, writeFileSync } from "node:fs";
 import { parseArgs, die, readJson, round, ensureParent } from "./lib/common.mjs";
+import { paths } from "./lib/layout.mjs";
+const P = paths();
 
 const args = parseArgs(process.argv.slice(2));
 const specFile = args.opt("spec", null);
@@ -27,7 +29,7 @@ const scale = args.num("scale", 1.06);
 if (!(scale >= 1.03 && scale <= 1.1)) die("--scale must be between 1.03 and 1.10 (the rules keep punch-ins at or under 110%).");
 const hold = args.num("hold", 1.6), budget = args.num("budget", 2), spacing = args.num("spacing", 3.5);
 const selector = args.opt("selector", "#aroll-zoom");
-const out = args.opt("out", "work/stage2/punchins");
+const out = args.opt("out", `${P.work}/stage2/punchins`);
 
 // ---- the words and which of them are emphasised (the same chunk syntax as build-captions.mjs) ----
 if (!spec.words || !existsSync(spec.words)) die(`The spec's words file was not found: ${spec.words}`);

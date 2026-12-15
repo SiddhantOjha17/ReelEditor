@@ -27,6 +27,8 @@ import { spawnSync } from "node:child_process";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { parseArgs, die, ffmpeg, ensureDir, round, fwd } from "./lib/common.mjs";
+import { paths } from "./lib/layout.mjs";
+const P = paths();
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RUNNER = join(HERE, "matting", "rvm_runner.py");
@@ -121,7 +123,7 @@ if (!st.installed || !st.models[modelName]) {
 Install it once: node ${fwd(process.argv[1])} --setup --yes${modelName !== "resnet50" ? ` --model ${modelName}` : ""}
 (That prints the licence note and what it downloads before it does anything.) Without it, use normal captions.`, 3);
 }
-const outDir = args.opt("out-dir", "work/matte");
+const outDir = args.opt("out-dir", `${P.work}/matte`);
 ensureDir(outDir);
 const name = basename(clip, extname(clip));
 const matte = join(outDir, `${name}_matte.mp4`), report = join(outDir, `${name}_matte.json`), preview = join(outDir, `${name}_matte_preview.jpg`), subject = join(outDir, `${name}_subject.webm`);

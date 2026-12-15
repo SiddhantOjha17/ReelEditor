@@ -10,13 +10,15 @@
 import { readdirSync, statSync, rmSync, existsSync } from "node:fs";
 import { join, extname, resolve } from "node:path";
 import { parseArgs, isInside, fwd } from "./lib/common.mjs";
+import { paths } from "./lib/layout.mjs";
+const P = paths();
 
 const args = parseArgs(process.argv.slice(2), ["apply"]);
 const keep = String(args.opt("keep", "")).split(",").filter(Boolean).map((p) => resolve(p));
 const HEAVY = new Set([".mp4", ".mov", ".mkv", ".wav", ".f32", ".jpg", ".jpeg", ".png"]);
-const DROP_DIRS = ["work/broll-frames", "work/test"];
+const DROP_DIRS = [`${P.work}/broll-frames`, `${P.work}/test`];
 
-if (!existsSync("work")) { console.log("no work/ folder: nothing to clean"); process.exit(0); }
+if (!existsSync(P.work)) { console.log(`no ${P.work}/ folder: nothing to clean`); process.exit(0); }
 const found = [];
 const kept = (p) => keep.some((k) => resolve(p) === k || resolve(p).startsWith(k + (process.platform === "win32" ? "\\" : "/")));
 function walk(dir) {
@@ -28,13 +30,13 @@ function walk(dir) {
     if (heavy && !kept(p)) found.push({ path: p, bytes: st.size });
   }
 }
-walk("work");
+walk(P.work);
 const total = found.reduce((a, f) => a + f.bytes, 0);
 for (const f of found.sort((a, b) => b.bytes - a.bytes)) console.log(`${(f.bytes / 1e6).toFixed(1).padStart(8)} MB  ${fwd(f.path)}`);
 console.log(`${found.length} file(s), ${(total / 1e6).toFixed(1)} MB`);
 
 if (args.has("apply")) {
-  for (const f of found) if (isInside(f.path, "work")) rmSync(f.path, { force: true });
-  for (const d of DROP_DIRS) if (existsSync(d) && isInside(d, "work")) rmSync(d, { recursive: true, force: true });
+  for (const f of found) if (isInside(f.path, P.work)) rmSync(f.path, { force: true });
+  for (const d of DROP_DIRS) if (existsSync(d) && isInside(d, P.work)) rmSync(d, { recursive: true, force: true });
   console.log("removed. Plans, JSON, Markdown and HTML were kept.");
 } else console.log("dry run: add --apply to delete");

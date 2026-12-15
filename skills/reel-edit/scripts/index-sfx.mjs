@@ -13,9 +13,11 @@
 import { writeFileSync, existsSync, readFileSync } from "node:fs";
 import { join, basename, extname } from "node:path";
 import { parseArgs, walkMedia, decodeMono, writeWav, AUDIO_EXT, round, fwd, die } from "./lib/common.mjs";
+import { paths } from "./lib/layout.mjs";
+const P = paths();
 
 const args = parseArgs(process.argv.slice(2));
-const dir = args.pos[0] || "sfx";
+const dir = args.pos[0] || P.sfx;
 if (!existsSync(dir)) die(`Not found: ${dir}`);
 const SR = 48000;
 

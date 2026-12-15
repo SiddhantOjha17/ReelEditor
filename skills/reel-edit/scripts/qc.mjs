@@ -18,6 +18,8 @@
 // Exit code 1 when any check FAILs. Cross-platform: Node + ffmpeg/ffprobe only.
 import { existsSync } from "node:fs";
 import { parseArgs, die, ffmpeg, ffprobe, probeFile, readJson, round } from "./lib/common.mjs";
+import { paths } from "./lib/layout.mjs";
+const P = paths();
 
 const args = parseArgs(process.argv.slice(2), ["json"]);
 const file = args.pos[0];
@@ -31,7 +33,7 @@ const bMin = args.num("broll-min", 1.5), bMax = args.num("broll-max", 3.5), cutW
 
 // thresholds for the retention checks: flag > docs/pack.json > built-in default. They are starting hypotheses, not laws.
 let packCfg = {};
-if (existsSync("docs/pack.json")) { try { packCfg = readJson("docs/pack.json"); } catch { /* a broken pack file must not stop QC */ } }
+if (existsSync(P.packJson)) { try { packCfg = readJson(P.packJson); } catch { /* a broken pack file must not stop QC */ } }
 const firstChangeMax = args.num("first-change", packCfg.retention?.first_change_max ?? 2.5);
 const rehookMax = args.num("rehook-max", packCfg.retention?.rehook_every_max ?? 12);
 const motionBudget = args.num("motion-budget", packCfg.motion_budget?.per_10s ?? 4);

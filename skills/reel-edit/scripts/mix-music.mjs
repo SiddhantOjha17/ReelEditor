@@ -14,6 +14,8 @@
 import { writeFileSync, existsSync } from "node:fs";
 import { join, dirname, basename } from "node:path";
 import { parseArgs, die, ffmpeg, ffmpegGraph, probeFile, ensureDir, ensureParent, round, fwd, readJson } from "./lib/common.mjs";
+import { paths } from "./lib/layout.mjs";
+const P = paths();
 
 const args = parseArgs(process.argv.slice(2));
 const [picture, outFile] = args.pos;
@@ -23,7 +25,7 @@ for (const f of [picture, music]) if (!existsSync(f)) die(`Not found: ${f}`);
 const LUFS = args.opt("lufs", "-14"), TP = args.opt("tp", "-1.5");
 const start = args.num("music-start", 0), db = args.num("music-db", 0);
 const fin = args.num("fade-in", 0.3), fout = args.num("fade-out", 1.5);
-const work = args.opt("work", "work/stage3/mix");
+const work = args.opt("work", `${P.work}/stage3/mix`);
 const SR = 48000, FRAME = 1 / 30;
 ensureDir(work);
 

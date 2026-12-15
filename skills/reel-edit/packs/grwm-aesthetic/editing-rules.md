@@ -10,7 +10,7 @@ A direct instruction in chat always wins over this file. Delete a line to fall b
 - **Reel mode:** music-led
 - **Platforms:** Reels, Shorts, TikTok
 - **Spoken language:** English
-- **Export path:** `exports/`, named `<slug>_v<N>[_variant].mp4`. Earlier exports are never overwritten.
+- **Export path:** `{{finals}}`, named `<slug>_v<N>[_variant].mp4`. Earlier exports are never overwritten.
 
 ## 2. Approval mode
 - **Mode:** gated
@@ -51,8 +51,8 @@ This pack is music-led: there is no talking head to clean. **Stage 1 is choosing
 - **Never invent a product name, price or claim** (no "dermatologist tested", no shade names you were not given).
 
 ## 7. Music
-- **Policy:** use music/ if present
-  (`none` | `use music/ if present` | `ask each time`)
+- **Policy:** use {{music}} if present
+  (`none` | `use {{music}} if present` | `ask each time`)
 - **Level under speech:** not applicable (the track is the soundtrack)
 - **Level between speech:** not applicable
 - **Beat-sync cuts:** always: cuts land on the beat; the reveal lands on a phrase start

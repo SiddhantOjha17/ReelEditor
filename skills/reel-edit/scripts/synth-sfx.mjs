@@ -5,10 +5,12 @@
 // Writes mono 48 kHz 16-bit WAV files, each peaking at -3 dBFS: whoosh_short, whoosh_long, whoosh_down, riser, sub_hit, whoosh_fast, pop, ding, shutter, bass_drop, heartbeat, beep, beep_go, clap.
 import { join } from "node:path";
 import { parseArgs, writeWav, fwd } from "./lib/common.mjs";
+import { paths } from "./lib/layout.mjs";
+const P = paths();
 
 const SR = 48000;
 const args = parseArgs(process.argv.slice(2));
-const out = args.opt("out", "sfx");
+const out = args.opt("out", P.sfx);
 
 // small seeded noise source so the output never changes between runs
 let seed = 0x9e3779b9;

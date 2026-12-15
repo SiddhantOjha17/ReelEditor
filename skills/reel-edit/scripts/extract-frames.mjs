@@ -9,12 +9,14 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, basename } from "node:path";
 import { parseArgs, die, ffmpeg, probeFile, walkMedia, fwd, isInside, round, VISUAL_EXT, IMAGE_EXT } from "./lib/common.mjs";
+import { paths } from "./lib/layout.mjs";
+const P = paths();
 
 const args = parseArgs(process.argv.slice(2), ["clean"]);
-const out = args.opt("out", "work/broll-frames");
+const out = args.opt("out", `${P.work}/broll-frames`);
 
 if (args.has("clean")) {
-  if (!isInside(out, "work")) die(`Refusing to delete '${out}': --clean only removes folders inside work/`);
+  if (!isInside(out, P.work)) die(`Refusing to delete '${out}': --clean only removes folders inside ${P.work}/`);
   rmSync(out, { recursive: true, force: true });
   console.log(`removed ${fwd(out)}`);
   process.exit(0);

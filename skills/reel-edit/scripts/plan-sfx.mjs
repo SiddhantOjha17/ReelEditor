@@ -21,16 +21,18 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs, die, readJson, round, ensureParent } from "./lib/common.mjs";
+import { paths } from "./lib/layout.mjs";
+const P = paths();
 
 const args = parseArgs(process.argv.slice(2), ["list"]);
 const LIST = args.has("list");
-const sfxDir = args.opt("sfx-dir", "sfx");
+const sfxDir = args.opt("sfx-dir", P.sfx);
 const mf = join(sfxDir, "manifest.json");
 if (!LIST && !existsSync(mf)) die(`No ${mf}. Run: node <SKILL_DIR>/scripts/index-sfx.mjs ${sfxDir}`);
 const sounds = LIST ? [] : readJson(mf).sounds || [];
 const optJson = (n) => (args.opt(n, null) ? (existsSync(args.opt(n)) ? readJson(args.opt(n)) : die(`Not found: ${args.opt(n)}`)) : null);
 const ov = optJson("overlays"), rp = optJson("retention"), tl = optJson("timeline");
-const pack = args.opt("pack", null) ? optJson("pack") : existsSync("docs/pack.json") ? readJson("docs/pack.json") : null;
+const pack = args.opt("pack", null) ? optJson("pack") : existsSync(P.packJson) ? readJson(P.packJson) : null;
 if (!LIST && !ov && !rp && !tl) die("Give at least one of --overlays, --retention, --timeline.");
 const duration = args.opt("duration", null) !== null ? args.num("duration") : ov?.duration ?? tl?.total_s ?? null;
 if (!LIST && !duration) die("Give --duration (the film length), or an overlays spec or timeline that has it.");
@@ -121,7 +123,7 @@ for (const e of [...pool].sort((a, b) => b.pri - a.pri || a.at - b.at)) {
 }
 chosen.sort((a, b) => a.at - b.at);
 const effects = chosen.map((e) => { const f = fileFor(e.cls), c = CLASSES[e.cls]; return { file: `${sfxDir}/${f.file}`.split("\\").join("/"), at: round(e.start, 2), gain_db: c.gain + (e.quiet ? -6 : 0), why: e.why + (e.start !== e.at ? `; builds up to the card at ${round(e.at, 2)} s` : "") + (e.quiet ? "; under speech, so quieter" : "") }; });
-const out = args.opt("out", "work/stage3/sfx_plan.proposed.json");
+const out = args.opt("out", `${P.work}/stage3/sfx_plan.proposed.json`);
 ensureParent(out);
 const plan = { note: "A PROPOSAL. Show it to the person and keep only the effects they approve (see references/sfx.md). Sound is measured, never heard: have them audition with index-sfx.mjs --audition.", effects, skipped };
 writeFileSync(out, JSON.stringify(plan, null, 2));
