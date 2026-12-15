@@ -321,6 +321,17 @@
    "note": ""
   },
   {
+   "file": "key_click.wav",
+   "kind": "typing",
+   "kind_from": "name",
+   "duration_s": 0.21,
+   "peak_db": -3,
+   "peak_at_s": 0.004,
+   "tags": [],
+   "heard": false,
+   "note": ""
+  },
+  {
    "file": "keyboard_typing.wav",
    "kind": "typing",
    "kind_from": "name",

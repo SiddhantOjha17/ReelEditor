@@ -45,7 +45,7 @@ An effect earns its place only when it marks something **the viewer sees**. Typi
 
 ## Where the "everyday set" came from
 
-`mouse_click`, `keyboard_typing`, `paper_rustle`, `cash_register`, `bubble_pop`, `sticker_paste`, `soft_button`, `answer_right`, `correct_chime`, `idea_ding`, `shutter_single` and `swipe_wind` are Mixkit recordings, under Mixkit's own free licence (not CC0, not MIT). `assets/sfx/SOURCES.md` lists each file, its Mixkit id and the licence note. Any card can pick its own sound with `"sfx": "<class>"` (or `"none"`) in the overlays spec: `plan-sfx.mjs --list` prints the classes.
+`mouse_click`, `key_click`, `keyboard_typing`, `paper_rustle`, `cash_register`, `bubble_pop`, `sticker_paste`, `soft_button`, `answer_right`, `correct_chime`, `idea_ding`, `shutter_single` and `swipe_wind` are Mixkit recordings, under Mixkit's own free licence (not CC0, not MIT). `assets/sfx/SOURCES.md` lists each file, its Mixkit id and the licence note. Any card can pick its own sound with `"sfx": "<class>"` (or `"none"`) in the overlays spec: `plan-sfx.mjs --list` prints the classes.
 
 ## Restraint (a balance, not a rule)
 

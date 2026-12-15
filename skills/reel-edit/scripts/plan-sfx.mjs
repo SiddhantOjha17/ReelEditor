@@ -43,6 +43,7 @@ const CLASSES = {
   ui: { kind: "ui", tags: ["tick", "pop"], gain: -14, prefer: ["pop.wav", "ui_pluck.wav", "ui_select.wav"] },
   click: { kind: "ui", tags: ["click"], gain: -14, prefer: ["mouse_click.wav", "ui_click.wav"], fallback: ["ui"] },
   button: { kind: "ui", tags: ["click", "tick"], gain: -15, prefer: ["soft_button.wav", "ui_select.wav"], fallback: ["ui"] },
+  key: { kind: "typing", tags: ["typing"], gain: -15, prefer: ["key_click.wav"], fallback: ["typing", "click", "ui"] },
   typing: { kind: "typing", tags: ["typing"], gain: -16, prefer: ["keyboard_typing.wav"], fallback: ["click", "ui"] },
   paper: { kind: "paper", tags: ["paper"], gain: -15, prefer: ["paper_rustle.wav"], fallback: ["button", "ui"] },
   money: { kind: "money", tags: ["money"], gain: -13, prefer: ["cash_register.wav"], fallback: ["confirm"] },
